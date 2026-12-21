@@ -1,0 +1,69 @@
+{
+  "name": "dubdubi-speller",
+  "productName": "둡둡이 맞춤법",
+  "version": "7.0.0",
+  "description": "둡둡이 맞춤법",
+  "author": "BOSS-PDLE",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "^26.0.0"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "build": {
+    "appId": "com.bosspdle.dubdubi.speller",
+    "productName": "둡둡이 맞춤법",
+    "executableName": "DubDubi",
+    "copyright": "BOSS-PDLE",
+    "files": [
+      "main.js",
+      "preload.js",
+      "speller.js",
+      "updater.js",
+      "index.html",
+      "icon.png",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "DubDubi-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "둡둡이 맞춤법",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "language": "1042"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "BOSS-PDLE",
+      "repo": "dubdubi-speller",
+      "releaseType": "release"
+    }
+  }
+}
