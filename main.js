@@ -125,7 +125,18 @@ if (!app.requestSingleInstanceLock()) {
   app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
+    const hadSettings = fs.existsSync(cfgFile());
     load(); setup(); createWindow();
+    // 업데이트 직후 첫 실행이면 바뀐 점을 알려 준다(시험 실행에서는 건너뜀).
+    if (!TEST) {
+      try {
+        const notes = JSON.parse(fs.readFileSync(path.join(__dirname, "notes.json"), "utf8"));
+        const ver = String(parseInt(app.getVersion(), 10));
+        win.webContents.once("did-finish-load", () => {
+          require("./whatsnew").whatsNew({ cfg, version: ver, notes, dialog, win, save, hadSettings }).catch(() => {});
+        });
+      } catch (e) { /* 안내가 없어도 프로그램은 그대로 쓴다 */ }
+    }
     // 설치형으로 설치된 경우에만 시작할 때 GitHub에서 새 버전을 확인한다(시험 실행·개발 실행에서는 건너뜀).
     if (!TEST && app.isPackaged && fs.existsSync(path.join(process.resourcesPath, "app-update.yml"))) {
       try {
