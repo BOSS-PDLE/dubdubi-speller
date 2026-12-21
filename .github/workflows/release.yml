@@ -14,6 +14,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: 버전 태그 만들기
+        shell: bash
+        run: |
+          V=$(node -p "require('./package.json').version")
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          if [ -z "$(git ls-remote --tags origin "refs/tags/v$V")" ]; then
+            git tag "v$V"
+            git push origin "v$V"
+          fi
       - run: npm install --no-audit --no-fund
       - run: npx electron-builder --win nsis --x64 --publish always
         env:
