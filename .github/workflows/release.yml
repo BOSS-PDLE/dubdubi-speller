@@ -16,6 +16,8 @@ jobs:
           node-version: 20
       - name: 버전 태그 만들기
         shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           V=$(node -p "require('./package.json').version")
           git config user.name "github-actions"
@@ -24,6 +26,8 @@ jobs:
             git tag "v$V"
             git push origin "v$V"
           fi
+          # 릴리스를 먼저 하나 만들어 두어, 파일 업로드 중 릴리스가 둘로 갈라지는 일을 막는다.
+          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --title "v$V" --notes "둡둡이 맞춤법 v$V"
       - run: npm install --no-audit --no-fund
       - run: npx electron-builder --win nsis --x64 --publish always
         env:
