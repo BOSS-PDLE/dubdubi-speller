@@ -75,6 +75,8 @@ function createWindow() {
   const remember = () => { if (!win.isMinimized() && !win.isMaximized()) { cfg.bounds = win.getNormalBounds(); save(); } };
   win.on("resize", remember); win.on("move", remember);
   win.on("close", flush);
+  // 보이지 않는 음성 엔진 창이 남아 앱이 안 꺼지는 일을 막는다: 메인 창이 닫히면 앱 전체를 끝낸다
+  win.on("closed", () => { win = null; app.quit(); });
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (e) => e.preventDefault());
   win.loadFile(path.join(__dirname, "index.html"));
@@ -127,7 +129,10 @@ function setup() {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  app.on("second-instance", () => {
+    if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); }
+    else if (app.isReady()) createWindow();
+  });
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
     const hadSettings = fs.existsSync(cfgFile());
