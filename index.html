@@ -4,12 +4,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>둡둡이 맞춤법 v8</title>
+<title>둡둡이 맞춤법 v9</title>
 <meta name="claude:search" content="한국어 맞춤법과 띄어쓰기를 검사하는 도구. 글이나 SRT 자막을 넣고 고친 결과에서 틀린 부분을 붉게 보여 주고 복사하거나 저장한다.">
 <style>
 :root{--bg:#f2f0ea;--card:#faf9f6;--ink:#2c302e;--sub:#666c69;--line:#ddd9ce;--mark:#c9382c;--go:#3a7560;--on:#fbfaf7;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-:root[data-theme="gray"]{--bg:#2d3033;--card:#363a3d;--ink:#d5d8da;--sub:#9ea4a8;--line:#4a4f53;--mark:#ff8277;--go:#86c2a8;--on:#14231c;color-scheme:dark}
-:root[data-theme="black"]{--bg:#0f1011;--card:#18191b;--ink:#cfd2d4;--sub:#8e9397;--line:#2b2d30;--mark:#ff8277;--go:#74b99d;--on:#0f1a15;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.7 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;letter-spacing:-.01em}
 main{width:720px;max-width:calc(100% - 24px);min-width:300px;margin:12px auto;padding:16px;border:1px solid var(--line);border-radius:12px;resize:both;overflow:auto}
@@ -32,6 +30,12 @@ small{display:block;color:var(--sub)}
 .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px}
 .box h2{margin:0 0 6px;font-size:.85em;font-weight:600;color:var(--sub);letter-spacing:0}
 .box textarea{border:0;padding:0;min-height:150px}
+#vst{font-size:.85em;opacity:.75}
+button.icon{display:inline-flex;align-items:center;justify-content:center;padding:0 12px;min-height:39px;line-height:0}
+.acts{display:inline-flex;align-items:stretch;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.voice{display:inline-flex;align-items:stretch;gap:6px;white-space:nowrap}
+#vmic[aria-pressed=true],#vsys[aria-pressed=true]{background:var(--go);color:var(--on)}
+#vmic[aria-pressed=true]:hover,#vsys[aria-pressed=true]:hover{background:var(--go)!important}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .ver{font-size:.62em;font-weight:500;color:var(--sub);margin-left:.3em;letter-spacing:0}
 .bar h1{flex:1;font-size:19px;font-weight:600;margin:0;letter-spacing:-.02em}
@@ -70,7 +74,7 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
 button{transition:background-color .12s,color .12s}
 button:hover:not(:disabled){background:color-mix(in srgb,var(--go) 14%,transparent)}
 button.main:hover:not(:disabled){background:var(--go);filter:brightness(1.06)}
-#pin[aria-pressed=true]:hover,#whyBtn[aria-pressed=true]:hover,#cz[aria-expanded=true]:hover,#note[aria-expanded=true]:hover,.themes button[aria-pressed=true]:hover{background:var(--go)!important}
+#pin[aria-pressed=true]:hover,#whyBtn[aria-pressed=true]:hover,#cz[aria-expanded=true]:hover,#note[aria-expanded=true]:hover{background:var(--go)!important}
 textarea:focus,input[type=text]:focus{outline:0}
 .box:focus-within{border-color:color-mix(in srgb,var(--go) 55%,var(--line))}
 button:focus-visible{outline:2px solid color-mix(in srgb,var(--go) 70%,transparent);outline-offset:2px}
@@ -86,9 +90,25 @@ textarea::placeholder,input::placeholder{color:var(--sub);opacity:.75}
 .app .box.grow>*{flex-shrink:0}.app .box.grow>textarea,.app .box.grow>#out{flex-shrink:1}
 .bar{flex-wrap:wrap}.bar h1{min-width:max-content}
 #msg{flex:1 1 8em;min-width:0;font-size:.85em;color:var(--sub)}
-.themes{display:flex;gap:8px;flex-wrap:wrap}
-.themes button{padding:4px 14px;font-size:.9em}
-.themes button[aria-pressed=true]{background:var(--go);color:var(--on)}
+.pick{display:flex;gap:8px;flex-wrap:wrap}
+.view[hidden]{display:none!important}
+.app main{overflow-x:hidden}
+.app .view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.app #vHome{min-height:0}
+.nav{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
+#roomTitle{font-size:1.05em;font-weight:600;margin-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button.menu{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:16px 18px;text-align:left;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:10px}
+button.menu .mt{font-weight:600;min-width:6.5em}
+button.menu small{flex:1;color:var(--sub);font-size:.85em}
+button.menu b{font-size:1.4em;font-weight:400;color:var(--sub)}
+.in-right{animation:inR .2s ease-out}.in-left{animation:inL .2s ease-out}
+@keyframes inR{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes inL{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.in-right,.in-left{animation:none}}
+.pick button{padding:4px 14px;font-size:.9em}
+.pick button[aria-pressed=true]{background:var(--go);color:var(--on)}
+.pick button[aria-pressed=true]:hover{background:var(--go)!important}
+.set.eng{grid-template-columns:6em 1fr}
 @media(max-width:520px){main{padding:8px!important}.box{padding:8px;margin-top:8px}.bar h1{display:none}.bar{justify-content:flex-end}button{padding:5px 10px}.set{grid-template-columns:5em auto}.set input[type=range]{grid-column:1/-1;order:3}#len{display:none}}
 @media(max-height:460px){main>p{display:none}.bar h1{display:none}}
 </style>
@@ -96,16 +116,29 @@ textarea::placeholder,input::placeholder{color:var(--sub);opacity:.75}
 <body>
 <div id="dim" aria-hidden="true"></div>
 <main>
-<div class="bar"><h1>둡둡이 맞춤법 <span class="ver">v8</span></h1><button id="cz" aria-expanded="false">커스터마이징</button><button id="note" aria-expanded="false">NO:TE</button><button id="pin" aria-pressed="false">항상 위</button></div>
-<div id="custom" class="box" hidden>
+<div class="bar"><h1>둡둡이 맞춤법 <span class="ver">v9</span></h1><span id="nav" class="nav" hidden><button class="icon" id="back" aria-label="뒤로 가기" title="뒤로 가기 (Esc)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button class="icon" id="home" aria-label="홈" title="홈으로"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7M6 10v9.5h4.5v-5h3v5H18V10"/></svg></button><span id="roomTitle" role="status"></span></span><button id="cz" aria-expanded="false">설정</button><button id="note" aria-expanded="false">NO:TE</button><button id="pin" aria-pressed="false">항상 위</button></div>
+<section id="vSettings" class="view" hidden>
+<button class="menu" id="goEngine"><span class="mt">검색 엔진</span><small id="engNow"></small><b aria-hidden="true">›</b></button>
+<button class="menu" id="goCustom"><span class="mt">커스터마이징</span><small>글자 크기 · 화면 밝기 · 글자색 · 강조색</small><b aria-hidden="true">›</b></button>
+</section>
+<section id="vEngine" class="view" hidden>
+<div class="box">
+<div class="head"><h2>검색 엔진</h2></div>
+<div class="set eng"><span class="lab">검사에 쓸 곳</span><span class="pick" id="engines" role="group" aria-label="검색 엔진"><button data-e="both" aria-pressed="false">네이버+다음</button><button data-e="naver" aria-pressed="false">네이버</button><button data-e="daum" aria-pressed="false">다음</button></span></div>
+<small id="engHint">둘 다 쓰면 더 많이 잡지만 조금 느려요.</small>
+</div>
+</section>
+<section id="vCustom" class="view" hidden>
+<div class="box">
 <div class="head"><h2>커스터마이징</h2><button id="rs" class="small">기본값</button></div>
-<div class="set"><span class="lab">화면 테마</span><span class="themes" role="group" aria-label="화면 테마"><button data-t="white" aria-pressed="true">화이트</button><button data-t="gray" aria-pressed="false">그레이</button><button data-t="black" aria-pressed="false">블랙</button></span></div>
 <div class="set"><span class="lab">글자 크기</span><input type="range" id="fsr" min="0" max="200" step="1" aria-label="글자 크기 조절 막대"><span class="num"><input type="number" id="fs" min="0" max="200" step="1" aria-label="글자 크기 퍼센트"><b>%</b></span></div>
 <div class="set"><span class="lab">화면 밝기</span><input type="range" id="brr" min="0" max="100" step="1" aria-label="화면 밝기 조절 막대"><span class="num"><input type="number" id="br" min="0" max="100" step="1" aria-label="화면 밝기 퍼센트"><b>%</b></span></div>
-<div class="colors"><label class="sw"><span>배경색</span><input type="color" id="bg"></label><label class="sw"><span>글자색</span><input type="color" id="ink"></label><label class="sw"><span>강조색</span><input type="color" id="accent"></label></div>
+<div class="colors"><label class="sw"><span>글자색</span><input type="color" id="ink"></label><label class="sw"><span>강조색</span><input type="color" id="accent"></label></div>
 <small>숫자 칸에서 ↑↓ 키나 마우스 휠로 1%씩 조절할 수 있어요. 교정 결과의 빨간색은 바꿀 수 없어요.</small>
 </div>
-<div id="panel" class="box" hidden>
+</section>
+<section id="vNote" class="view" hidden>
+<div id="panel" class="box">
 <h2 id="ntitle"></h2>
 <input type="text" id="word" placeholder="등록할 단어" aria-label="등록할 단어">
 <div class="row"><button id="add">등록</button><button id="del">삭제</button><button id="all">목록</button><button id="undo">되돌리기</button></div>
@@ -114,11 +147,13 @@ textarea::placeholder,input::placeholder{color:var(--sub);opacity:.75}
 <div id="words"></div>
 <input type="hidden" id="keep">
 </div>
+</section>
+<section id="vHome" class="view">
 <div class="box grow">
 <h2>원문</h2>
 <textarea id="src" placeholder="글을 붙여 넣거나 자막 파일을 여세요."></textarea>
 <input type="file" id="file" accept=".txt,.srt,.vtt" aria-label="자막 파일 열기">
-<div class="foot"><span id="len">0자</span><span id="msg" role="status"></span><span><button id="mode"></button> <button class="main" id="run">검사하기</button></span></div>
+<div class="foot"><span id="len">0자</span><span id="vst" class="sub" role="status"></span><span id="msg" role="status"></span><span class="acts"><button class="main" id="run">검사하기</button> <span id="voice" class="voice" hidden><button class="icon" id="vmic" aria-pressed="false" aria-label="마이크" title="마이크 — 말하는 소리를 글자로 받아 적어요"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button> <button class="icon" id="vsys" aria-pressed="false" aria-label="시스템 소리" title="시스템 소리 — 컴퓨터에서 나오는 소리(영상 등)를 글자로 받아 적어요"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button></span></span></div>
 </div>
 <div class="box grow">
 <h2>교정 결과</h2>
@@ -127,6 +162,7 @@ textarea::placeholder,input::placeholder{color:var(--sub);opacity:.75}
 <div class="foot"><button id="whyBtn" aria-pressed="false">틀린 이유</button><span><button id="save" hidden>파일로 저장</button> <button id="copy">복사</button></span></div>
 </div>
 <p>맞춤법 검사 결과는 틀릴 수 있으니 확인하고 사용하세요.</p>
+</section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -165,14 +201,13 @@ function okHex(v){return typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowe
 function rgb(h){const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]}
 function lum(h){const[r,g,b]=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b}
 function mix(a,b,t){const A=rgb(a),B=rgb(b);return"#"+A.map((v,i)=>Math.round(v*(1-t)+B[i]*t).toString(16).padStart(2,"0")).join("")}
-try{const v=JSON.parse(store.get("look2"));if(v)look={t:["white","gray","black"].includes(v.t)?v.t:"white",c:okHex(v.c),bg:okHex(v.bg),ink:okHex(v.ink),s:clamp(v.s,0,200,100),b:clamp(v.b,0,100,100)}}catch(e){}
+try{const v=JSON.parse(store.get("look2"));if(v)look={t:"white",c:okHex(v.c),bg:null,ink:okHex(v.ink),s:clamp(v.s,0,200,100),b:clamp(v.b,0,100,100)}}catch(e){}
 function fill(el){el.style.setProperty("--p",((el.value-el.min)/(el.max-el.min)*100)+"%")}
 function paint(o){
  o=o||{};
  const root=document.documentElement,st=root.style,cs=()=>getComputedStyle(root);
  ["--go","--on","--bg","--card","--ink","--sub","--line","--mark","color-scheme"].forEach(k=>st.removeProperty(k));
- root.dataset.theme=look.t;
- document.querySelectorAll(".themes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===look.t));
+ root.dataset.theme="white";
  let dark=false;
  if(look.bg){
   dark=lum(look.bg)<.18;
@@ -189,7 +224,7 @@ function paint(o){
  $("dim").style.opacity=1-look.b/100;
  st.setProperty("--ctl-b",Math.max(look.b/100,1-FLOOR));
  [["fs",look.s],["br",look.b]].forEach(([id,v])=>{const r=$(id+"r");r.value=v;fill(r);if(!o.num)$(id).value=v});
- [["bg","--bg"],["ink","--ink"],["accent","--go"]].forEach(([id,v])=>{if(o.col!==id)$(id).value=okHex(cs().getPropertyValue(v).trim())||"#000000"});
+ [["ink","--ink"],["accent","--go"]].forEach(([id,v])=>{if(o.col!==id)$(id).value=okHex(cs().getPropertyValue(v).trim())||"#000000"});
 }
 function saveLook(){store.set("look2",JSON.stringify(look))}
 function bind(id,key,hi){
@@ -204,10 +239,31 @@ function bind(id,key,hi){
  },{passive:false});
 }
 bind("fs","s",200);bind("br","b",100);
-[["bg","bg"],["ink","ink"],["accent","c"]].forEach(([id,k])=>{$(id).oninput=()=>{look[k]=$(id).value;paint({col:id});saveLook()}});
-document.querySelectorAll(".themes button").forEach(b=>b.onclick=()=>{look={...look,t:b.dataset.t,bg:null,ink:null,c:null};paint();saveLook()});
+[["ink","ink"],["accent","c"]].forEach(([id,k])=>{$(id).oninput=()=>{look[k]=$(id).value;paint({col:id});saveLook()}});
 $("rs").onclick=()=>{look={...DEF};paint();saveLook()};
-$("cz").onclick=()=>{const open=$("custom").hidden;$("custom").hidden=!open;$("cz").setAttribute("aria-expanded",open)};
+// ---- 방 이동: 설정·NO:TE는 위로 펼치지 않고, 화면 전체가 그 방으로 바뀐다 ----
+const ROOMS={home:["vHome",""],settings:["vSettings","설정"],engine:["vEngine","설정 › 검색 엔진"],custom:["vCustom","설정 › 커스터마이징"],note:["vNote","NO:TE"]};
+let room="home",trail=[];
+function show(r,dir){
+ room=r;
+ Object.entries(ROOMS).forEach(([k,[id]])=>{const el=$(id);el.hidden=k!==r;el.classList.remove("in-right","in-left")});
+ const el=$(ROOMS[r][0]);if(dir)el.classList.add(dir);
+ $("nav").hidden=r==="home";
+ const h1=document.querySelector(".bar h1");if(h1)h1.hidden=r!=="home";
+ $("roomTitle").textContent=ROOMS[r][1];
+ const inSet=r==="settings"||r==="engine"||r==="custom";
+ $("cz").setAttribute("aria-expanded",inSet);$("note").setAttribute("aria-expanded",r==="note");
+ if(r==="home")setTimeout(()=>{if(!$("src").readOnly)$("src").focus()},0);
+}
+function enter(r){if(r===room)return;trail.push(room);show(r,"in-right")}
+function goBack(){if(room==="home")return;show(trail.pop()||"home","in-left")}
+function goHome(){if(room==="home")return;trail=[];show("home","in-left")}
+$("cz").onclick=()=>{["settings","engine","custom"].includes(room)?goHome():(trail=[],enter("settings"))};
+$("note").onclick=()=>{room==="note"?goHome():(trail=[],enter("note"))};
+$("back").onclick=goBack;$("home").onclick=goHome;
+$("goEngine").onclick=()=>enter("engine");$("goCustom").onclick=()=>enter("custom");
+document.addEventListener("keydown",e=>{if(room!=="home"&&(e.key==="Escape"||(e.altKey&&e.key==="ArrowLeft"))){e.preventDefault();goBack()}});
+document.addEventListener("mouseup",e=>{if(e.button===3&&room!=="home"){e.preventDefault();goBack()}});
 paint();
 let words=$("keep").value.split(",").map(w=>w.trim()).filter(Boolean),past=[],picked=new Set(),full=false;
 function draw(){
@@ -234,7 +290,6 @@ function add(){
  $("word").value="";
 }
 $("every").onchange=()=>{picked=new Set($("every").checked?words:[]);full=true;draw()};
-$("note").onclick=()=>{const open=$("panel").hidden;$("panel").hidden=!open;$("note").setAttribute("aria-expanded",open)};
 $("add").onclick=add;
 $("word").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)add()};
 $("del").onclick=()=>change(words.filter(w=>!picked.has(w)));
@@ -257,7 +312,7 @@ $("impf").onchange=async e=>{
  noteSay(add.length?add.length+"개를 가져왔어요."+(got.length-add.length>0?" (이미 있는 "+(got.length-add.length)+"개는 건너뜀)":""):"새로 추가된 단어가 없어요.");
 };
 document.addEventListener("keydown",e=>{
- if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.code!=="KeyZ"||$("panel").hidden)return;
+ if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.code!=="KeyZ"||$("vNote").hidden)return;
  const t=e.target;
  if(t.tagName==="TEXTAREA"||(t===$("word")&&t.value))return;
  e.preventDefault();undo();
@@ -320,13 +375,13 @@ const ENGINES=[["both","네이버+다음"],["naver","네이버"],["daum","다음
 let engine=store.get("engine");
 if(!ENGINES.some(e=>e[0]===engine))engine="both";
 function showEngine(){
- if(!api){$("mode").textContent="검사 엔진: 미리보기";$("mode").disabled=true;$("mode").title="미리보기는 AI가 맞춤법 검사기를 흉내 내요. exe에서는 네이버·다음 검사기를 써요.";return}
- $("mode").textContent="검사 엔진: "+ENGINES.find(e=>e[0]===engine)[1];
- $("mode").title="눌러서 바꿔요. 둘 다 쓰면 더 많이 잡지만 조금 느려요.";
+ document.querySelectorAll("#engines button").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.e===engine);b.disabled=!api});
+ $("engNow").textContent=api?ENGINES.find(x=>x[0]===engine)[1]:"미리보기";
+ if(!api)$("engHint").textContent="미리보기는 AI가 맞춤법 검사기를 흉내 내요. 설치한 프로그램에서는 네이버·다음 검사기를 써요.";
 }
-$("mode").onclick=()=>{if(!api)return;engine=ENGINES[(ENGINES.findIndex(e=>e[0]===engine)+1)%ENGINES.length][0];store.set("engine",engine);showEngine()};
+document.querySelectorAll("#engines button").forEach(b=>b.onclick=()=>{if(!api)return;engine=b.dataset.e;store.set("engine",engine);showEngine()});
 showEngine();
-function lockUI(on){$("run").disabled=$("src").readOnly=$("copy").disabled=$("save").disabled=on;$("mode").disabled=on||!api}
+function lockUI(on){$("run").disabled=$("src").readOnly=$("copy").disabled=$("save").disabled=on;document.querySelectorAll("#engines button").forEach(b=>b.disabled=on||!api);if(!on)setTimeout(flushVoice,0)}
 function errText(e){
  const d=api&&e&&e.message?` (${e.message})`:"";
  switch(e&&e.code){
@@ -458,6 +513,44 @@ $("save").onclick=async()=>{
  if(!result)return;
  try{if(api)await api.save(name,result);else await dl.save({filename:name,data:result})}catch(e){}
 };
+
+// ---- 음성 입력(마이크 / 시스템 소리): 설치형 프로그램에서만 보인다 ----
+const pendingVoice=[];
+function putVoice(t){
+  if($("run").disabled){pendingVoice.push(t);return}
+  const el=$("src"),v=el.value;
+  el.value=v+(v&&!/\s$/.test(v)?" ":"")+t;
+  el.dispatchEvent(new Event("input"));el.scrollTop=el.scrollHeight;
+}
+function flushVoice(){while(pendingVoice.length&&!$("run").disabled)putVoice(pendingVoice.shift())}
+function voiceStatus(t){$("vst").textContent=t||""}
+if(api&&api.asr){
+  $("voice").hidden=false;
+  const btns={mic:$("vmic"),system:$("vsys")};
+  const anyOn=()=>Object.values(btns).some(b=>b.getAttribute("aria-pressed")==="true");
+  async function vtoggle(src){
+    const b=btns[src],on=b.getAttribute("aria-pressed")!=="true";
+    b.disabled=true;if(on)voiceStatus("준비 중…");
+    const r=await api.asr.toggle(src,on).catch(e=>({ok:false,message:String(e&&e.message||e)}));
+    b.disabled=false;
+    if(r&&r.ok){b.setAttribute("aria-pressed",on);voiceStatus(anyOn()?"듣는 중":"")}
+    else{b.setAttribute("aria-pressed","false");voiceStatus((r&&r.message)||(anyOn()?"듣는 중":""))}
+  }
+  $("vmic").onclick=()=>vtoggle("mic");
+  $("vsys").onclick=()=>vtoggle("system");
+  api.asr.onEvent(ev=>{
+    if(ev.type==="text")putVoice(ev.text);
+    else if(ev.type==="status"){
+      if(ev.phase==="downloading")voiceStatus("음성 모델 내려받는 중 "+ev.pct+"%");
+      else if(ev.phase==="loading")voiceStatus("음성 모델 불러오는 중…");
+      else if(ev.phase==="busy")voiceStatus("받아 적는 중…"+(ev.pending>1?" (대기 "+ev.pending+")":""));
+      else if(ev.phase==="listening")voiceStatus("듣는 중"+(ev.lastMs!=null&&ev.lastMs>0?" · 최근 "+(ev.lastMs/1000).toFixed(1)+"초":""));
+      else voiceStatus("");
+    }
+    else if(ev.type==="error")voiceStatus(ev.message||"음성 입력에 문제가 생겼어요.");
+    else if(ev.type==="ended"){const b=btns[ev.source];if(b)b.setAttribute("aria-pressed","false");voiceStatus(ev.message||"")}
+  });
+}
 </script>
 </body>
 </html>

@@ -1,8 +1,10 @@
 "use strict";
-const { app, BrowserWindow, ipcMain, dialog, clipboard, Menu, screen, net } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, clipboard, Menu, screen, net, protocol, session, desktopCapturer } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const { makeSpeller } = require("./speller");
+const { registerScheme, createVoice } = require("./voice");
+registerScheme(protocol); // 음성 엔진 전용 주소 형식(앱이 준비되기 전에 등록해야 함)
 
 const TEST = process.env.NODE_ENV === "test"; // 시험용 설정은 이 값일 때만 쓴다
 // 이름이 바뀌어도 이전 설정(NO:TE 등)을 이어 쓰도록 저장 위치를 고정한다.
@@ -13,6 +15,7 @@ let win = null;
 let cfg = { kv: {} };
 let timer = null;
 let updater = null;
+let voice = null;
 const cfgFile = () => path.join(app.getPath("userData"), "settings.json");
 
 function load() {
@@ -127,6 +130,8 @@ if (!app.requestSingleInstanceLock()) {
     Menu.setApplicationMenu(null);
     const hadSettings = fs.existsSync(cfgFile());
     load(); setup(); createWindow();
+    voice = createVoice({ app, BrowserWindow, ipcMain, dialog, net, protocol, session, desktopCapturer, getMainWin: () => win, TEST });
+    voice.init();
     // 업데이트 직후 첫 실행이면 바뀐 점을 알려 준다(시험 실행에서는 건너뜀).
     if (!TEST) {
       try {
@@ -147,5 +152,6 @@ if (!app.requestSingleInstanceLock()) {
       } catch (e) { /* 업데이트 기능이 없어도 프로그램은 그대로 쓴다 */ }
     }
   });
+  app.on("before-quit", () => { if (voice) voice.shutdown(); });
   app.on("window-all-closed", () => app.quit());
 }

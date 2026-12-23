@@ -1,7 +1,7 @@
 {
   "name": "dubdubi-speller",
   "productName": "둡둡이 맞춤법",
-  "version": "8.0.0",
+  "version": "9.0.0",
   "description": "둡둡이 맞춤법",
   "author": "BOSS-PDLE",
   "license": "UNLICENSED",
@@ -29,6 +29,9 @@
       "speller.js",
       "updater.js",
       "whatsnew.js",
+      "voice.js",
+      "asr-preload.js",
+      "asr/**/*",
       "notes.json",
       "index.html",
       "icon.png",

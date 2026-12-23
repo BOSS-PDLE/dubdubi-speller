@@ -8,4 +8,8 @@ contextBridge.exposeInMainWorld("nativeApi", {
   setTop: (on) => ipcRenderer.invoke("top:set", !!on),
   save: (name, data) => ipcRenderer.invoke("file:save", String(name), String(data)),
   copy: (text) => ipcRenderer.invoke("clip:copy", String(text)),
+  asr: {
+    toggle: (source, on) => ipcRenderer.invoke("asr:toggle", { source: String(source), on: !!on }),
+    onEvent: (cb) => ipcRenderer.on("asr:event", (_e, d) => cb(d)),
+  },
 });
