@@ -4,6 +4,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("asrBridge", {
   test: process.argv.includes("--asr-test"),
   testGpu: process.argv.includes("--asr-gpu"),
+  testDelay: Number((process.argv.find((x) => x.startsWith("--asr-delay=")) || "=0").split("=")[1]) || 0,
   testGpuFail: process.argv.includes("--asr-gpufail"),
   onCommand: (cb) => ipcRenderer.on("asr:cmd", (_e, c) => cb(c)),
   emit: (type, payload) => ipcRenderer.send("asr:evt", { type, ...(payload || {}) }),

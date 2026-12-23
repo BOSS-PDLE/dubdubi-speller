@@ -32,14 +32,15 @@ function registerScheme(protocol) {
   protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 }
 
-function createVoice({ app, BrowserWindow, ipcMain, dialog, net, protocol, session, desktopCapturer, getMainWin, TEST }) {
+function createVoice({ app, BrowserWindow, ipcMain, dialog, net, protocol, session, desktopCapturer, getMainWin, getKv, TEST }) {
   const modelsRoot = () => path.join(app.getPath("userData"), "models");
   const modelPath = () => path.join(modelsRoot(), MODEL_DIR);
   const doneMark = (device) => path.join(modelPath(), ".complete-" + device);
   const readMark = (device) => { try { return JSON.parse(fs.readFileSync(doneMark(device), "utf8")); } catch (e) { return null; } };
   const modelReady = (device) => !!readMark(device);
 
-  let gpuBroken = false;
+  let gpuBroken = false, chosen = null, prewarming = null, screenCache = null, modelLoaded = false;
+  const prewarmOn = () => !getKv || getKv().voicePrewarm !== "0"; // 기본: 미리 준비 켜짐
   let asrWin = null, ready = null, readyResolve = null, idleTimer = null, nextId = 1;
   const waiters = new Map();
   const active = new Set();
@@ -79,9 +80,14 @@ function createVoice({ app, BrowserWindow, ipcMain, dialog, net, protocol, sessi
     session.defaultSession.setDisplayMediaRequestHandler(async (request, cb) => {
       try {
         if (!asrWin || asrWin.isDestroyed() || request.frame !== asrWin.webContents.mainFrame) return cb({});
-        const srcs = await desktopCapturer.getSources({ types: ["screen"] });
-        if (!srcs.length) return cb({});
-        cb({ video: srcs[0], audio: "loopback" }); // 컴퓨터에서 나오는 소리 전체
+        const now = Date.now();
+        if (!screenCache || now - screenCache.at > 300000) {
+          // 미리보기 그림은 필요 없으므로 크기를 0으로 해 빠르게 가져온다
+          const srcs = await desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width: 0, height: 0 } });
+          if (!srcs.length) return cb({});
+          screenCache = { at: now, src: srcs[0] };
+        }
+        cb({ video: screenCache.src, audio: "loopback" }); // 컴퓨터에서 나오는 소리 전체
       } catch (e) { cb({}); }
     }, { useSystemPicker: false });
   }
@@ -103,12 +109,12 @@ function createVoice({ app, BrowserWindow, ipcMain, dialog, net, protocol, sessi
       webPreferences: {
         preload: path.join(__dirname, "asr-preload.js"),
         contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, spellcheck: false,
-        additionalArguments: TEST && process.env.SC_ASR_FAKE ? ["--asr-test", ...(process.env.SC_ASR_GPU ? ["--asr-gpu"] : []), ...(process.env.SC_ASR_GPUFAIL ? ["--asr-gpufail"] : [])] : [],
+        additionalArguments: TEST && process.env.SC_ASR_FAKE ? ["--asr-test", ...(process.env.SC_ASR_GPU ? ["--asr-gpu"] : []), ...(process.env.SC_ASR_GPUFAIL ? ["--asr-gpufail"] : []), ...(process.env.SC_ASR_DELAY ? ["--asr-delay=" + process.env.SC_ASR_DELAY] : [])] : [],
       },
     });
     asrWin.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     asrWin.webContents.on("will-navigate", (e) => e.preventDefault());
-    asrWin.on("closed", () => { asrWin = null; ready = null; active.clear(); for (const [, f] of waiters) f({ ok: false, message: "음성 엔진이 닫혔어요." }); waiters.clear(); });
+    asrWin.on("closed", () => { asrWin = null; ready = null; modelLoaded = false; active.clear(); for (const [, f] of waiters) f({ ok: false, message: "음성 엔진이 닫혔어요." }); waiters.clear(); });
     ready = new Promise((resolve, reject) => {
       const t = setTimeout(() => reject(new Error("음성 엔진을 시작하지 못했어요.")), 20000);
       readyResolve = () => { clearTimeout(t); resolve(); };
@@ -129,6 +135,7 @@ function createVoice({ app, BrowserWindow, ipcMain, dialog, net, protocol, sessi
   // 모든 입력이 꺼진 뒤 3분이 지나면 음성 엔진 창을 닫아 메모리를 돌려준다.
   function scheduleIdle() {
     clearTimeout(idleTimer);
+    if (prewarmOn()) return;
     if (active.size === 0 && asrWin && !asrWin.isDestroyed()) idleTimer = setTimeout(() => { if (active.size === 0 && asrWin && !asrWin.isDestroyed()) asrWin.destroy(); }, 180000);
   }
 
@@ -201,21 +208,25 @@ function createVoice({ app, BrowserWindow, ipcMain, dialog, net, protocol, sessi
         return { ok: true };
       }
       await ensureWindow();
-      const info = await rpc({ cmd: "info" }, 20000).catch(() => ({}));
-      // 이번 실행에서 GPU가 실패했다면 다시 시도하지 않는다.
-      let device = gpuBroken || !info.gpu ? "wasm" : "webgpu";
-      let m = await ensureModel(device, info.f16 !== false);
-      if (!m.ok) return { ok: false, cancelled: !!m.cancelled, message: m.cancelled ? "" : "음성 모델을 준비하지 못했어요." };
-      toUI({ type: "status", phase: "loading" });
-      let r = await rpc({ cmd: "start", source, device, dtype: m.dtype }, 300000);
-      if (!r.ok && r.code === "gpu-failed") {
-        gpuBroken = true; device = "wasm";
-        m = await ensureModel(device);
+      if (!chosen) {
+        const info = await rpc({ cmd: "info" }, 20000).catch(() => ({}));
+        const device = gpuBroken || !info.gpu ? "wasm" : "webgpu";
+        const m = await ensureModel(device, info.f16 !== false);
         if (!m.ok) return { ok: false, cancelled: !!m.cancelled, message: m.cancelled ? "" : "음성 모델을 준비하지 못했어요." };
+        chosen = { device, dtype: m.dtype };
+      }
+      if (!modelLoaded) toUI({ type: "status", phase: "loading" });
+      let r = await rpc({ cmd: "start", source, device: chosen.device, dtype: chosen.dtype }, 300000);
+      if (!r.ok && r.code === "gpu-failed") {
+        gpuBroken = true; chosen = null;
+        const m = await ensureModel("wasm");
+        if (!m.ok) return { ok: false, cancelled: !!m.cancelled, message: m.cancelled ? "" : "음성 모델을 준비하지 못했어요." };
+        chosen = { device: "wasm", dtype: m.dtype };
         toUI({ type: "status", phase: "loading" });
-        r = await rpc({ cmd: "start", source, device, dtype: m.dtype }, 300000);
+        r = await rpc({ cmd: "start", source, device: "wasm", dtype: m.dtype }, 300000);
       }
       if (!r.ok) { scheduleIdle(); return { ok: false, message: r.message || "시작하지 못했어요." }; }
+      modelLoaded = true;
       active.add(source);
       if (r.warmMs != null) toUI({ type: "status", phase: "listening", lastMs: r.warmMs, device: r.device });
       return { ok: true };
@@ -225,9 +236,40 @@ function createVoice({ app, BrowserWindow, ipcMain, dialog, net, protocol, sessi
     }
   });
 
+  // 프로그램을 켜면 미리 모델을 불러와 두어, 버튼을 누르는 즉시 시작되게 한다(이미 내려받은 모델이 있을 때만).
+  function prewarm() {
+    if (!prewarmOn() || prewarming || modelLoaded) return prewarming || Promise.resolve();
+    prewarming = (async () => {
+      try {
+        const marks = ["webgpu", "wasm"].filter((d) => readMark(d));
+        if (!marks.length) return;
+        await ensureWindow();
+        const info = await rpc({ cmd: "info" }, 20000).catch(() => ({}));
+        const order = (!gpuBroken && info.gpu ? ["webgpu", "wasm"] : ["wasm"]).filter((d) => readMark(d));
+        for (const d of order) {
+          const mk = readMark(d);
+          const r = await rpc({ cmd: "load", device: d, dtype: mk.dtype }, 300000);
+          if (r.ok) { chosen = { device: d, dtype: mk.dtype }; modelLoaded = true; return; }
+          if (r.code === "gpu-failed") gpuBroken = true;
+        }
+      } catch (e) { /* 미리 준비가 실패해도 처음 누를 때 다시 시도한다 */ }
+      finally { prewarming = null; if (!modelLoaded && active.size === 0) scheduleIdleNow(); }
+    })();
+    return prewarming;
+  }
+  function scheduleIdleNow() { if (asrWin && !asrWin.isDestroyed() && active.size === 0 && !modelLoaded) asrWin.destroy(); }
+
+  ipcMain.handle("asr:prewarm", async (e, on) => {
+    const w = getMainWin();
+    if (!w || e.sender !== w.webContents || !String(e.senderFrame && e.senderFrame.url).startsWith("file://")) return false;
+    if (on) { prewarm(); return true; }
+    scheduleIdle(); // 꺼짐: 쓰고 있지 않으면 3분 뒤 해제
+    return true;
+  });
+
   function init() { handleProtocol(); handlePermissions(); }
   function shutdown() { try { if (asrWin && !asrWin.isDestroyed()) asrWin.destroy(); } catch (e) {} }
-  return { init, shutdown };
+  return { init, shutdown, prewarm };
 }
 
 module.exports = { registerScheme, createVoice, choosePlan, SCHEME };

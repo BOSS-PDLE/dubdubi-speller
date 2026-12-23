@@ -136,8 +136,10 @@ if (!app.requestSingleInstanceLock()) {
       BrowserWindow, ipcMain, getParent: () => win, version: String(parseInt(app.getVersion(), 10)),
       getLook: () => { try { const l = JSON.parse(cfg.kv.look2); return { c: l.c, ink: l.ink, s: l.s }; } catch (e) { return null; } },
     });
-    voice = createVoice({ app, BrowserWindow, ipcMain, dialog, net, protocol, session, desktopCapturer, getMainWin: () => win, TEST });
+    voice = createVoice({ app, BrowserWindow, ipcMain, dialog, net, protocol, session, desktopCapturer, getMainWin: () => win, getKv: () => cfg.kv, TEST });
     voice.init();
+    // 프로그램이 뜬 직후 화면이 한가해지면 음성 모델을 미리 불러와 둔다.
+    if (!TEST || process.env.SC_PREWARM) setTimeout(() => voice.prewarm(), TEST ? 500 : 3000);
     if (TEST && process.env.SC_POPUP_DEMO) {
       win.webContents.once("did-finish-load", () => {
         const kind = process.env.SC_POPUP_DEMO;

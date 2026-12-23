@@ -33,6 +33,7 @@ async function loadModel(device, dtype) {
   loading = (async () => {
     if (bridge.test) {
       if (device === "webgpu" && bridge.testGpuFail) { const er = new Error("gpu"); er.code = "gpu-failed"; throw er; }
+      if (bridge.testDelay) await new Promise((r) => setTimeout(r, bridge.testDelay));
       asr = async (audio) => { await new Promise((r) => setTimeout(r, 150)); return { text: audio.length > 16000 * 2.5 ? "시험 문장입니다 그리고 이어집니다" : "시험 문장입니다" }; }; loadedDevice = device; lastWarm = 0; return { device, warmMs: 0 };
     }
     const tf = await import("./vendor/transformers.min.js");
@@ -63,6 +64,7 @@ const finals = queue;          // 말이 끝난 조각(확정 받아쓰기 대�
 
 // 다음에 할 일 고르기: 끝난 말(확정)이 먼저, 없으면 말하는 도중의 임시 받아쓰기.
 function pickJob() {
+  if (!asr) return null; // 모델이 아직 준비 중이면 소리만 모아 둔다
   if (finals.length) return { kind: "final", ...finals.shift() };
   for (const [name, s] of Object.entries(sources)) {
     const snap = s.seg.snapshot();
@@ -117,8 +119,7 @@ async function openStream(name) {
 
 async function startSource(name, device, dtype) {
   if (sources[name]) return;
-  const loaded = await loadModel(device, dtype);
-  const stream = await openStream(name);
+  const stream = await openStream(name); // 소리부터 바로 받기 시작한다(모델은 이어서 불러옴)
   const ctx = new AudioContext({ sampleRate: 16000 });
   const node = ctx.createMediaStreamSource(stream);
   const proc = ctx.createScriptProcessor(4096, 1, 1);
@@ -128,6 +129,11 @@ async function startSource(name, device, dtype) {
   node.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
   const s = { stream, ctx, proc, seg };
   sources[name] = s;
+  let loaded;
+  if (!asr) emit("status", { phase: "loading" });
+  try { loaded = await loadModel(device, dtype); }
+  catch (e) { stopSource(name); throw e; }
+  if (!sources[name]) return loaded; // 모델을 기다리는 사이 사용자가 껐다면 여기서 끝
   stream.getAudioTracks()[0].addEventListener("ended", () => { stopSource(name); emit("ended", { source: name, message: name === "mic" ? "마이크 연결이 끊겼어요." : "시스템 소리 입력이 끝났어요." }); });
   emit("status", { phase: "listening", pending: queue.length });
   return loaded;
@@ -145,7 +151,8 @@ function stopSource(name) {
 bridge.onCommand(async (c) => {
   const reply = (ok, extra) => emit("reply", { id: c.id, ok, ...(extra || {}) });
   try {
-    if (c.cmd === "start") { const l = await startSource(c.source, c.device, c.dtype); reply(true, { device: l && l.device, warmMs: l && l.warmMs }); }
+    if (c.cmd === "load") { const l = await loadModel(c.device, c.dtype); reply(true, { device: l && l.device, warmMs: l && l.warmMs }); }
+    else if (c.cmd === "start") { const l = await startSource(c.source, c.device, c.dtype); reply(true, { device: l && l.device, warmMs: l && l.warmMs }); }
     else if (c.cmd === "stop") { stopSource(c.source); reply(true, { active: Object.keys(sources) }); }
     else if (c.cmd === "info") reply(true, { isolated: self.crossOriginIsolated, threads: navigator.hardwareConcurrency, ...(await gpuInfo()) });
     else reply(false, { message: "알 수 없는 명령" });
