@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>둡둡이 맞춤법</title>
+<style>
+:root{--bg:#f2f0ea;--card:#faf9f6;--ink:#2c302e;--sub:#666c69;--line:#ddd9ce;--go:#3a7560;--on:#fbfaf7}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.7 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;letter-spacing:-.01em;-webkit-user-select:none;user-select:none}
+.wrap{padding:22px 22px 18px}
+.brand{display:flex;align-items:baseline;gap:6px;font-weight:600;font-size:.95em;color:var(--sub)}
+.brand .ver{font-size:.78em;font-weight:400}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-top:12px}
+h1{margin:0;font-size:1.12em;font-weight:600;letter-spacing:-.02em}
+.detail{margin:6px 0 0;color:var(--sub);font-size:.92em;white-space:pre-wrap}
+ul{margin:10px 0 0;padding:0;list-style:none}
+li{position:relative;padding-left:16px;margin:6px 0;font-size:.95em}
+li::before{content:"";position:absolute;left:3px;top:.8em;width:5px;height:5px;border-radius:50%;background:var(--go)}
+.bar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--sub) 22%,transparent);overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;width:0;background:var(--go);border-radius:99px;transition:width .25s}
+.pct{margin-top:6px;font-size:.85em;color:var(--sub)}
+.btns{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+button{font:inherit;padding:8px 18px;border-radius:8px;border:1px solid var(--go);background:transparent;color:var(--go);cursor:pointer;transition:background-color .12s,color .12s}
+button:hover{background:color-mix(in srgb,var(--go) 14%,transparent)}
+button.main{background:var(--go);color:var(--on);font-weight:600}
+button.main:hover{background:var(--go);filter:brightness(1.06)}
+button:focus-visible{outline:2px solid color-mix(in srgb,var(--go) 70%,transparent);outline-offset:2px}
+[hidden]{display:none!important}
+</style></head>
+<body>
+<div class="wrap">
+  <div class="brand"><span>둡둡이 맞춤법</span><span class="ver" id="ver"></span></div>
+  <div class="card">
+    <h1 id="msg"></h1>
+    <p class="detail" id="detail" hidden></p>
+    <ul id="items" hidden></ul>
+    <div id="prog" hidden><div class="bar"><i id="fill"></i></div><div class="pct" id="pct"></div></div>
+  </div>
+  <div class="btns" id="btns"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+function lum(h){const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)}
+const ok=v=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v);
+function look(l){
+  if(!l)return;const st=document.documentElement.style;
+  if(ok(l.c)){st.setProperty("--go",l.c);st.setProperty("--on",lum(l.c)>.18?"#111111":"#ffffff")}
+  if(ok(l.ink))st.setProperty("--ink",l.ink);
+  if(Number.isFinite(l.s))document.body.style.fontSize=(16*Math.min(200,Math.max(60,l.s))/100)+"px";
+}
+function render(d){
+  if(d.version!=null)$("ver").textContent="v"+d.version;
+  if(d.message!=null)$("msg").textContent=d.message;
+  if("detail" in d){$("detail").textContent=d.detail||"";$("detail").hidden=!d.detail}
+  if("items" in d){const ul=$("items");ul.textContent="";(d.items||[]).forEach(t=>{const li=document.createElement("li");li.textContent=t;ul.append(li)});ul.hidden=!(d.items&&d.items.length)}
+  if("progress" in d){const p=d.progress;$("prog").hidden=p==null;if(p!=null){const v=Math.max(0,Math.min(100,Math.round(p)));$("fill").style.width=v+"%";$("pct").textContent=d.progressText||("내려받는 중 "+v+"%")}}
+  if("buttons" in d){const box=$("btns");box.textContent="";(d.buttons||[]).forEach((t,i)=>{const b=document.createElement("button");b.textContent=t;if(i===0)b.className="main";b.onclick=()=>window.popupApi.choose(i);box.append(b)});box.hidden=!(d.buttons&&d.buttons.length);const f=box.querySelector("button");if(f)f.focus()}
+  requestAnimationFrame(()=>window.popupApi.size(document.querySelector(".wrap").getBoundingClientRect().height));
+}
+window.popupApi.onInit(d=>{look(d.look);render(d)});
+window.popupApi.onSet(render);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")window.popupApi.choose(-1)});
+</script>
+</body></html>

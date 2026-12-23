@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>둡둡이 맞춤법 v9</title>
+<title>둡둡이 맞춤법 v10</title>
 <meta name="claude:search" content="한국어 맞춤법과 띄어쓰기를 검사하는 도구. 글이나 SRT 자막을 넣고 고친 결과에서 틀린 부분을 붉게 보여 주고 복사하거나 저장한다.">
 <style>
 :root{--bg:#f2f0ea;--card:#faf9f6;--ink:#2c302e;--sub:#666c69;--line:#ddd9ce;--mark:#c9382c;--go:#3a7560;--on:#fbfaf7;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
@@ -33,6 +33,9 @@ small{display:block;color:var(--sub)}
 #vst{font-size:.85em;opacity:.75}
 button.icon{display:inline-flex;align-items:center;justify-content:center;padding:0 12px;min-height:39px;line-height:0}
 .acts{display:inline-flex;align-items:stretch;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.boxhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.boxhead h2{margin:0 0 6px}
+.cnt{font-size:.85em;color:var(--sub)}
 .voice{display:inline-flex;align-items:stretch;gap:6px;white-space:nowrap}
 #vmic[aria-pressed=true],#vsys[aria-pressed=true]{background:var(--go);color:var(--on)}
 #vmic[aria-pressed=true]:hover,#vsys[aria-pressed=true]:hover{background:var(--go)!important}
@@ -109,14 +112,14 @@ button.menu b{font-size:1.4em;font-weight:400;color:var(--sub)}
 .pick button[aria-pressed=true]{background:var(--go);color:var(--on)}
 .pick button[aria-pressed=true]:hover{background:var(--go)!important}
 .set.eng{grid-template-columns:6em 1fr}
-@media(max-width:520px){main{padding:8px!important}.box{padding:8px;margin-top:8px}.bar h1{display:none}.bar{justify-content:flex-end}button{padding:5px 10px}.set{grid-template-columns:5em auto}.set input[type=range]{grid-column:1/-1;order:3}#len{display:none}}
+@media(max-width:520px){main{padding:8px!important}.box{padding:8px;margin-top:8px}.bar h1{display:none}.bar{justify-content:flex-end}button{padding:5px 10px}.set{grid-template-columns:5em auto}.set input[type=range]{grid-column:1/-1;order:3}}
 @media(max-height:460px){main>p{display:none}.bar h1{display:none}}
 </style>
 </head>
 <body>
 <div id="dim" aria-hidden="true"></div>
 <main>
-<div class="bar"><h1>둡둡이 맞춤법 <span class="ver">v9</span></h1><span id="nav" class="nav" hidden><button class="icon" id="back" aria-label="뒤로 가기" title="뒤로 가기 (Esc)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button class="icon" id="home" aria-label="홈" title="홈으로"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7M6 10v9.5h4.5v-5h3v5H18V10"/></svg></button><span id="roomTitle" role="status"></span></span><button id="cz" aria-expanded="false">설정</button><button id="note" aria-expanded="false">NO:TE</button><button id="pin" aria-pressed="false">항상 위</button></div>
+<div class="bar"><h1>둡둡이 맞춤법 <span class="ver">v10</span></h1><span id="nav" class="nav" hidden><button class="icon" id="back" aria-label="뒤로 가기" title="뒤로 가기 (Esc)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button class="icon" id="home" aria-label="홈" title="홈으로"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7M6 10v9.5h4.5v-5h3v5H18V10"/></svg></button><span id="roomTitle" role="status"></span></span><button id="cz" aria-expanded="false">설정</button><button id="note" aria-expanded="false">NO:TE</button><button id="pin" aria-pressed="false">항상 위</button></div>
 <section id="vSettings" class="view" hidden>
 <button class="menu" id="goEngine"><span class="mt">검색 엔진</span><small id="engNow"></small><b aria-hidden="true">›</b></button>
 <button class="menu" id="goCustom"><span class="mt">커스터마이징</span><small>글자 크기 · 화면 밝기 · 글자색 · 강조색</small><b aria-hidden="true">›</b></button>
@@ -150,10 +153,10 @@ button.menu b{font-size:1.4em;font-weight:400;color:var(--sub)}
 </section>
 <section id="vHome" class="view">
 <div class="box grow">
-<h2>원문</h2>
+<div class="boxhead"><h2>원문</h2><span id="len" class="cnt" aria-live="off">0자</span></div>
 <textarea id="src" placeholder="글을 붙여 넣거나 자막 파일을 여세요."></textarea>
 <input type="file" id="file" accept=".txt,.srt,.vtt" aria-label="자막 파일 열기">
-<div class="foot"><span id="len">0자</span><span id="vst" class="sub" role="status"></span><span id="msg" role="status"></span><span class="acts"><button class="main" id="run">검사하기</button> <span id="voice" class="voice" hidden><button class="icon" id="vmic" aria-pressed="false" aria-label="마이크" title="마이크 — 말하는 소리를 글자로 받아 적어요"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button> <button class="icon" id="vsys" aria-pressed="false" aria-label="시스템 소리" title="시스템 소리 — 컴퓨터에서 나오는 소리(영상 등)를 글자로 받아 적어요"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button></span></span></div>
+<div class="foot"><span id="vst" class="sub" role="status"></span><span id="msg" role="status"></span><span class="acts"><button class="main" id="run">검사하기</button> <span id="voice" class="voice" hidden><button class="icon" id="vmic" aria-pressed="false" aria-label="마이크" title="마이크 — 말하는 소리를 글자로 받아 적어요"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button> <button class="icon" id="vsys" aria-pressed="false" aria-label="시스템 소리" title="시스템 소리 — 컴퓨터에서 나오는 소리(영상 등)를 글자로 받아 적어요"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button></span></span></div>
 </div>
 <div class="box grow">
 <h2>교정 결과</h2>
@@ -516,14 +519,29 @@ $("save").onclick=async()=>{
 
 // ---- 음성 입력(마이크 / 시스템 소리): 설치형 프로그램에서만 보인다 ----
 const pendingVoice=[];
-function putVoice(t){
-  if($("run").disabled){pendingVoice.push(t);return}
-  const el=$("src"),v=el.value;
-  el.value=v+(v&&!/\s$/.test(v)?" ":"")+t;
-  el.dispatchEvent(new Event("input"));el.scrollTop=el.scrollHeight;
+const iv={mic:"",system:""};let vbase=null,vlast=null;
+const joinSp=(v,t)=>v+(v&&!/\s$/.test(v)?" ":"")+t;
+// 말하는 도중의 임시 글자: 원문 끝에 붙여 보여 주고, 말이 끝나 확정되면 그 글로 바꾼다.
+function renderVoice(){
+  const el=$("src"),tmp=[iv.mic,iv.system].filter(Boolean).join(" ");
+  if(vbase!==null&&el.value!==vlast)vbase=null; // 그 사이 직접 고쳤다면 거기서부터 다시 시작
+  if(vbase===null){if(!tmp)return;vbase=el.value}
+  el.value=tmp?joinSp(vbase,tmp):vbase;vlast=el.value;
+  if(!tmp)vbase=null;
+  count();el.scrollTop=el.scrollHeight;
 }
-function flushVoice(){while(pendingVoice.length&&!$("run").disabled)putVoice(pendingVoice.shift())}
+function putVoice(t,src){
+  if($("run").disabled){pendingVoice.push([t,src]);return}
+  if(src)iv[src]="";
+  const el=$("src");
+  if(vbase!==null&&el.value===vlast){vbase=joinSp(vbase,t);renderVoice();el.dispatchEvent(new Event("input"));return}
+  vbase=null;el.value=joinSp(el.value,t);
+  el.dispatchEvent(new Event("input"));el.scrollTop=el.scrollHeight;renderVoice();
+}
+function interimVoice(src,t){iv[src]=t||"";if(!$("run").disabled)renderVoice()}
+function flushVoice(){while(pendingVoice.length&&!$("run").disabled){const[t,s]=pendingVoice.shift();putVoice(t,s)}renderVoice()}
 function voiceStatus(t){$("vst").textContent=t||""}
+let vdev="";
 if(api&&api.asr){
   $("voice").hidden=false;
   const btns={mic:$("vmic"),system:$("vsys")};
@@ -533,22 +551,23 @@ if(api&&api.asr){
     b.disabled=true;if(on)voiceStatus("준비 중…");
     const r=await api.asr.toggle(src,on).catch(e=>({ok:false,message:String(e&&e.message||e)}));
     b.disabled=false;
-    if(r&&r.ok){b.setAttribute("aria-pressed",on);voiceStatus(anyOn()?"듣는 중":"")}
+    if(r&&r.ok){b.setAttribute("aria-pressed",on);if(!on)interimVoice(src,"");voiceStatus(anyOn()?"듣는 중":"")}
     else{b.setAttribute("aria-pressed","false");voiceStatus((r&&r.message)||(anyOn()?"듣는 중":""))}
   }
   $("vmic").onclick=()=>vtoggle("mic");
   $("vsys").onclick=()=>vtoggle("system");
   api.asr.onEvent(ev=>{
-    if(ev.type==="text")putVoice(ev.text);
+    if(ev.type==="text")putVoice(ev.text,ev.source);
+    else if(ev.type==="interim"){const b=btns[ev.source];if(ev.text&&(!b||b.getAttribute("aria-pressed")!=="true"))return;interimVoice(ev.source,ev.text)}
     else if(ev.type==="status"){
       if(ev.phase==="downloading")voiceStatus("음성 모델 내려받는 중 "+ev.pct+"%");
       else if(ev.phase==="loading")voiceStatus("음성 모델 불러오는 중…");
       else if(ev.phase==="busy")voiceStatus("받아 적는 중…"+(ev.pending>1?" (대기 "+ev.pending+")":""));
-      else if(ev.phase==="listening")voiceStatus("듣는 중"+(ev.lastMs!=null&&ev.lastMs>0?" · 최근 "+(ev.lastMs/1000).toFixed(1)+"초":""));
+      else if(ev.phase==="listening"){if(ev.device)vdev=ev.device==="webgpu"?"GPU":"CPU";voiceStatus("듣는 중"+(vdev?" · "+vdev:"")+(ev.lastMs!=null&&ev.lastMs>0?" · 최근 "+(ev.lastMs/1000).toFixed(1)+"초":""))}
       else voiceStatus("");
     }
     else if(ev.type==="error")voiceStatus(ev.message||"음성 입력에 문제가 생겼어요.");
-    else if(ev.type==="ended"){const b=btns[ev.source];if(b)b.setAttribute("aria-pressed","false");voiceStatus(ev.message||"")}
+    else if(ev.type==="ended"){interimVoice(ev.source,"");const b=btns[ev.source];if(b)b.setAttribute("aria-pressed","false");voiceStatus(ev.message||"")}
   });
 }
 </script>

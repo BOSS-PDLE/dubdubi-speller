@@ -4,6 +4,7 @@ const path = require("path");
 const fs = require("fs");
 const { makeSpeller } = require("./speller");
 const { registerScheme, createVoice } = require("./voice");
+const { createPopup } = require("./popup");
 registerScheme(protocol); // 음성 엔진 전용 주소 형식(앱이 준비되기 전에 등록해야 함)
 
 const TEST = process.env.NODE_ENV === "test"; // 시험용 설정은 이 값일 때만 쓴다
@@ -16,6 +17,7 @@ let cfg = { kv: {} };
 let timer = null;
 let updater = null;
 let voice = null;
+let popup = null;
 const cfgFile = () => path.join(app.getPath("userData"), "settings.json");
 
 function load() {
@@ -130,15 +132,27 @@ if (!app.requestSingleInstanceLock()) {
     Menu.setApplicationMenu(null);
     const hadSettings = fs.existsSync(cfgFile());
     load(); setup(); createWindow();
+    popup = createPopup({
+      BrowserWindow, ipcMain, getParent: () => win, version: String(parseInt(app.getVersion(), 10)),
+      getLook: () => { try { const l = JSON.parse(cfg.kv.look2); return { c: l.c, ink: l.ink, s: l.s }; } catch (e) { return null; } },
+    });
     voice = createVoice({ app, BrowserWindow, ipcMain, dialog, net, protocol, session, desktopCapturer, getMainWin: () => win, TEST });
     voice.init();
+    if (TEST && process.env.SC_POPUP_DEMO) {
+      win.webContents.once("did-finish-load", () => {
+        const kind = process.env.SC_POPUP_DEMO;
+        if (kind === "notes") popup({ message: "v10으로 업데이트됐어요.", detail: "이번에 바뀐 점", items: ["말하는 도중에도 글자가 바로 나타나요.", "글자 수를 원문 제목 오른쪽으로 옮겼어요."], buttons: ["확인"] });
+        else if (kind === "ask") popup({ message: "새 버전 v10이 나왔어요.", detail: "지금 받아서 설치할까요? 설치 후 프로그램이 다시 시작되고, 설정과 NO:TE 단어는 그대로 유지돼요.", buttons: ["지금 업데이트", "나중에"] });
+        else { const p = popup({ message: "새 버전을 내려받는 중이에요.", detail: "끝나면 다시 시작해서 설치할 수 있어요.", progress: 42, buttons: [] }); setTimeout(() => p.set({ progress: 63 }), 300); }
+      });
+    }
     // 업데이트 직후 첫 실행이면 바뀐 점을 알려 준다(시험 실행에서는 건너뜀).
     if (!TEST) {
       try {
         const notes = JSON.parse(fs.readFileSync(path.join(__dirname, "notes.json"), "utf8"));
         const ver = String(parseInt(app.getVersion(), 10));
         win.webContents.once("did-finish-load", () => {
-          require("./whatsnew").whatsNew({ cfg, version: ver, notes, dialog, win, save, hadSettings }).catch(() => {});
+          require("./whatsnew").whatsNew({ cfg, version: ver, notes, popup, save, hadSettings }).catch(() => {});
         });
       } catch (e) { /* 안내가 없어도 프로그램은 그대로 쓴다 */ }
     }
@@ -147,7 +161,7 @@ if (!app.requestSingleInstanceLock()) {
       try {
         const { autoUpdater } = require("electron-updater");
         const { setupUpdater } = require("./updater");
-        updater = setupUpdater({ autoUpdater, dialog, getWindow: () => win });
+        updater = setupUpdater({ autoUpdater, popup });
         setTimeout(() => updater.check(false), 4000);
       } catch (e) { /* 업데이트 기능이 없어도 프로그램은 그대로 쓴다 */ }
     }

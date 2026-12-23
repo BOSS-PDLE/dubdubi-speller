@@ -122,7 +122,7 @@ function createVoice({ app, BrowserWindow, ipcMain, dialog, net, protocol, sessi
     if (ev.type === "ready") { if (readyResolve) readyResolve(); return; }
     if (ev.type === "reply") { const f = waiters.get(ev.id); if (f) { waiters.delete(ev.id); f(ev); } return; }
     if (ev.type === "ended") active.delete(ev.source);
-    if (["text", "status", "error", "ended"].includes(ev.type)) toUI(ev);
+    if (["text", "interim", "status", "error", "ended"].includes(ev.type)) toUI(ev);
     if (ev.type === "status") scheduleIdle();
   });
 

@@ -33,7 +33,7 @@ async function loadModel(device, dtype) {
   loading = (async () => {
     if (bridge.test) {
       if (device === "webgpu" && bridge.testGpuFail) { const er = new Error("gpu"); er.code = "gpu-failed"; throw er; }
-      asr = async () => ({ text: "시험 문장입니다" }); loadedDevice = device; lastWarm = 0; return { device, warmMs: 0 };
+      asr = async (audio) => { await new Promise((r) => setTimeout(r, 150)); return { text: audio.length > 16000 * 2.5 ? "시험 문장입니다 그리고 이어집니다" : "시험 문장입니다" }; }; loadedDevice = device; lastWarm = 0; return { device, warmMs: 0 };
     }
     const tf = await import("./vendor/transformers.min.js");
     const { env, pipeline } = tf;
@@ -42,12 +42,12 @@ async function loadModel(device, dtype) {
     env.useBrowserCache = false;
     const wasm = env.backends.onnx.wasm;
     wasm.wasmPaths = new URL("./vendor/", location.href).href;
-    wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) : 1;
+    wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 2) - 1)) : 1;
     wasm.proxy = device !== "webgpu"; // GPU 방식은 별도 작업 줄(proxy)과 함께 쓸 수 없다
     let pipe;
     try { pipe = await pipeline("automatic-speech-recognition", MODEL_ID, { dtype, device }); }
     catch (e) { if (device === "webgpu") { const er = new Error(String(e && e.message || e)); er.code = "gpu-failed"; throw er; } throw e; }
-    const run = async (audio) => pipe(audio, OPTS);
+    const run = async (audio, extra) => pipe(audio, { ...OPTS, ...(extra || {}) });
     const t0 = performance.now();
     try { await run(new Float32Array(16000 * 3)); }
     catch (e) { if (device === "webgpu") { const er = new Error(String(e && e.message || e)); er.code = "gpu-failed"; throw er; } throw e; }
@@ -58,18 +58,49 @@ async function loadModel(device, dtype) {
 }
 let lastWarm = null;
 
+const lastInterim = {};        // 소리 입력별: 마지막으로 임시 받아쓰기를 한 말 구간과 길이
+const finals = queue;          // 말이 끝난 조각(확정 받아쓰기 대기열)
+
+// 다음에 할 일 고르기: 끝난 말(확정)이 먼저, 없으면 말하는 도중의 임시 받아쓰기.
+function pickJob() {
+  if (finals.length) return { kind: "final", ...finals.shift() };
+  for (const [name, s] of Object.entries(sources)) {
+    const snap = s.seg.snapshot();
+    if (!snap) continue;
+    const li = lastInterim[name];
+    if (li && li.id === snap.id && snap.ms - li.ms < 700) continue; // 새로 들어온 소리가 거의 없으면 건너뜀
+    return { kind: "interim", source: name, id: snap.id, audio: snap.audio, ms: snap.ms };
+  }
+  return null;
+}
+
+const tokenCap = (sec) => Math.min(224, Math.ceil(sec * 8) + 16); // 헛소리가 길게 이어지는 것을 막는다
+
 async function pump() {
   if (working) return; working = true;
   try {
-    while (queue.length) {
-      emit("status", { phase: "busy", pending: queue.length });
-      const job = queue.shift();
+    for (;;) {
+      const job = pickJob();
+      if (!job) break;
+      const sec = job.audio.length / 16000;
       try {
         const t0 = performance.now();
-        const out = await asr(job.audio);
-        lastMs = Math.round(performance.now() - t0);
+        const out = await asr(job.audio, { max_new_tokens: tokenCap(sec) });
+        const ms = Math.round(performance.now() - t0);
         const text = String((out && out.text) || "").replace(/\s+/g, " ").trim();
-        if (text && !GHOST.test(text) && text !== lastText) { lastText = text; emit("text", { source: job.source, text }); }
+        if (job.kind === "final") {
+          lastMs = ms; lastInterim[job.source] = null;
+          if (text && !GHOST.test(text) && text !== lastText) { lastText = text; emit("text", { source: job.source, text }); }
+          else emit("interim", { source: job.source, text: "" }); // 임시 글자를 지운다
+        } else {
+          const s = sources[job.source];
+          if (s && s.seg.current() === job.id) { // 그 사이 말이 끝났거나 다른 구간이 되었다면 버린다
+            lastInterim[job.source] = { id: job.id, ms: job.ms };
+            lastMs = ms;
+            if (text && !GHOST.test(text)) emit("interim", { source: job.source, text });
+          }
+        }
+        emit("status", { phase: "listening", pending: finals.length, lastMs });
       } catch (e) { emit("error", { source: job.source, message: "받아 적는 중 문제가 생겼어요: " + (e && e.message || e) }); }
     }
   } finally { working = false; emit("status", { phase: Object.keys(sources).length ? "listening" : "idle", pending: 0, lastMs }); }
@@ -92,8 +123,8 @@ async function startSource(name, device, dtype) {
   const node = ctx.createMediaStreamSource(stream);
   const proc = ctx.createScriptProcessor(4096, 1, 1);
   const mute = ctx.createGain(); mute.gain.value = 0;
-  const seg = createSegmenter({ sampleRate: 16000, onSegment: (audio) => { if (queue.length >= 4) queue.shift(); queue.push({ source: name, audio }); pump(); } });
-  proc.onaudioprocess = (e) => seg.feed(new Float32Array(e.inputBuffer.getChannelData(0)));
+  const seg = createSegmenter({ sampleRate: 16000, onSegment: (audio, id) => { if (queue.length >= 4) queue.shift(); queue.push({ source: name, audio, id }); pump(); } });
+  proc.onaudioprocess = (e) => { seg.feed(new Float32Array(e.inputBuffer.getChannelData(0))); if (!working) pump(); };
   node.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
   const s = { stream, ctx, proc, seg };
   sources[name] = s;
