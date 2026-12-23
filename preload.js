@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld("nativeApi", {
   asr: {
     toggle: (source, on) => ipcRenderer.invoke("asr:toggle", { source: String(source), on: !!on }),
     prewarm: (on) => ipcRenderer.invoke("asr:prewarm", !!on),
+    devices: () => ipcRenderer.invoke("asr:devices"),
     onEvent: (cb) => ipcRenderer.on("asr:event", (_e, d) => cb(d)),
   },
 });

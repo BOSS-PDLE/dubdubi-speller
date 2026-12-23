@@ -27,8 +27,24 @@ function isJunk(text) {
   if (letters.length >= 6 && hangul.length / letters.length < 0.3) return true;
   return false;
 }
-let perfN = 0;
-const perfLog = (job, sec, ms, text, junk) => { if (perfN++ < 60 || junk) emit("log", { line: `${job.kind} ${job.source} ${sec.toFixed(1)}s→${ms}ms ${junk ? "걸러냄 " : ""}"${String(text).slice(0, 60)}"` }); };
+let perfN = 0, dbgN = 0;
+function audioStats(x) {
+  let s = 0, q = 0, p = 0;
+  for (let i = 0; i < x.length; i++) { const v = x[i]; s += v; q += v * v; const m = v < 0 ? -v : v; if (m > p) p = m; }
+  return `평균${(s / x.length).toFixed(4)} 세기${Math.sqrt(q / x.length).toFixed(3)} 최대${p.toFixed(2)}`;
+}
+const perfLog = (job, sec, ms, text, junk) => { if (perfN++ < 60 || junk) emit("log", { line: `${job.kind} ${job.source} ${sec.toFixed(1)}s→${ms}ms [${audioStats(job.audio)}] ${junk ? "걸러냄 " : ""}"${String(text).slice(0, 60)}"` }); };
+// 엉뚱한 결과가 나온 소리 몇 개를 파일로 남겨, 소리가 제대로 들어왔는지 나중에 확인할 수 있게 한다(최대 3개, 내 컴퓨터 안에만 저장).
+function debugWav(job) {
+  if (dbgN >= 3 || job.kind !== "final") return; dbgN++;
+  const x = job.audio, n = x.length, buf = new ArrayBuffer(44 + n * 2), dv = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); dv.setUint32(4, 36 + n * 2, true); w(8, "WAVEfmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, 16000, true); dv.setUint32(28, 32000, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, "data"); dv.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, x[i])); dv.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true); }
+  let bin = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 8192) bin += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
+  emit("debugwav", { name: job.source + "-" + dbgN, b64: btoa(bin) });
+}
 
 async function gpuInfo() {
   if (bridge.test) return { gpu: !!bridge.testGpu, f16: true };
@@ -68,6 +84,7 @@ async function loadModel(device, dtype) {
     try { await run(new Float32Array(16000 * 3)); }
     catch (e) { if (device === "webgpu") { const er = new Error(String(e && e.message || e)); er.code = "gpu-failed"; throw er; } throw e; }
     asr = run; loadedDevice = device; lastWarm = Math.round(performance.now() - t0);
+    emit("log", { line: `엔진 준비: ${device} 계산스레드 ${wasm.numThreads} 격리 ${self.crossOriginIsolated} 코어 ${navigator.hardwareConcurrency} 워밍업 ${lastWarm}ms` });
     return { device, warmMs: lastWarm };
   })();
   try { return await loading; } finally { loading = null; }
@@ -107,6 +124,7 @@ async function pump() {
         const text = String((out && out.text) || "").replace(/\s+/g, " ").trim();
         const junk = !!text && isJunk(text);
         perfLog(job, sec, ms, text, junk);
+        if (junk) debugWav(job);
         if (job.kind === "final") {
           lastMs = ms; lastInterim[job.source] = null;
           if (text && !junk && text !== lastText) { lastText = text; emit("text", { source: job.source, text }); }
@@ -125,18 +143,21 @@ async function pump() {
   } finally { working = false; emit("status", { phase: Object.keys(sources).length ? "listening" : "idle", pending: 0, lastMs }); }
 }
 
-async function openStream(name) {
+async function openStream(name, deviceId) {
   if (bridge.test) return navigator.mediaDevices.getUserMedia({ audio: true });
-  if (name === "mic") return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  const dev = deviceId ? { deviceId: { exact: deviceId } } : {};
+  if (name === "mic") return navigator.mediaDevices.getUserMedia({ audio: { ...dev, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  // 시스템 소리에 장치를 직접 골랐다면(스테레오 믹스 등) 그 입력으로 받는다. 안 골랐으면 컴퓨터에서 나오는 소리 전체.
+  if (deviceId) return navigator.mediaDevices.getUserMedia({ audio: { ...dev, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
   const s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
   s.getVideoTracks().forEach((t) => { t.stop(); s.removeTrack(t); }); // 화면 영상은 필요 없다
   if (!s.getAudioTracks().length) { s.getTracks().forEach((t) => t.stop()); throw new Error("컴퓨터에서 나오는 소리를 잡지 못했어요."); }
   return s;
 }
 
-async function startSource(name, device, dtype) {
+async function startSource(name, device, dtype, deviceId) {
   if (sources[name]) return;
-  const stream = await openStream(name); // 소리부터 바로 받기 시작한다(모델은 이어서 불러옴)
+  const stream = await openStream(name, deviceId); // 소리부터 바로 받기 시작한다(모델은 이어서 불러옴)
   const ctx = new AudioContext({ sampleRate: 16000 });
   const node = ctx.createMediaStreamSource(stream);
   const proc = ctx.createScriptProcessor(4096, 1, 1);
@@ -169,15 +190,22 @@ bridge.onCommand(async (c) => {
   const reply = (ok, extra) => emit("reply", { id: c.id, ok, ...(extra || {}) });
   try {
     if (c.cmd === "load") { const l = await loadModel(c.device, c.dtype); reply(true, { device: l && l.device, warmMs: l && l.warmMs }); }
-    else if (c.cmd === "start") { const l = await startSource(c.source, c.device, c.dtype); reply(true, { device: l && l.device, warmMs: l && l.warmMs }); }
+    else if (c.cmd === "start") { const l = await startSource(c.source, c.device, c.dtype, c.deviceId); reply(true, { device: l && l.device, warmMs: l && l.warmMs }); }
     else if (c.cmd === "stop") { stopSource(c.source); reply(true, { active: Object.keys(sources) }); }
+    else if (c.cmd === "devices") {
+      if (bridge.test) { reply(true, { devices: [{ id: "fake-mic-1", label: "시험 마이크 1" }, { id: "fake-mic-2", label: "시험 스테레오 믹스" }] }); return; }
+      let tmp = null; try { tmp = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) {} // 장치 이름을 보려면 한 번 열어야 한다
+      const list = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput" && d.deviceId !== "default" && d.deviceId !== "communications").map((d) => ({ id: d.deviceId, label: d.label || "(이름 없는 장치)" }));
+      if (tmp) tmp.getTracks().forEach((t) => t.stop());
+      reply(true, { devices: list });
+    }
     else if (c.cmd === "info") reply(true, { isolated: self.crossOriginIsolated, threads: navigator.hardwareConcurrency, ...(await gpuInfo()) });
     else reply(false, { message: "알 수 없는 명령" });
   } catch (e) {
     const n = e && e.name;
     let m = String((e && e.message) || e);
     if (n === "NotAllowedError" || n === "SecurityError") m = c.source === "mic" ? "마이크 사용이 허용되지 않았어요. Windows 설정의 마이크 개인정보 권한을 확인해 주세요." : "시스템 소리를 사용할 수 없어요.";
-    else if (n === "NotFoundError") m = "사용할 수 있는 마이크를 찾지 못했어요.";
+    else if (n === "NotFoundError" || n === "OverconstrainedError") m = c.deviceId ? "고른 장치를 찾지 못했어요. 설정 > 음성 입력에서 다시 골라 주세요." : "사용할 수 있는 마이크를 찾지 못했어요.";
     reply(false, { message: m, code: e && e.code });
   }
 });
