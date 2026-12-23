@@ -29,7 +29,7 @@ export function createSegmenter({ sampleRate = 16000, onSegment, endSilenceMs = 
     if (silenceMs >= (speechMs >= longSpeechMs ? longEndSilenceMs : endSilenceMs) || total / sampleRate >= maxSeconds) finish();
   }
   // 말하는 도중에 지금까지의 소리를 복사해 돌려준다(임시 받아쓰기용).
-  function snapshot(minSpeechMs2 = 800) {
+  function snapshot(minSpeechMs2 = 1600) {
     if (!inSpeech || speechMs < minSpeechMs2 || peak < minPeak) return null;
     const out = new Float32Array(total); let o = 0;
     for (const c of chunks) { out.set(c, o); o += c.length; }

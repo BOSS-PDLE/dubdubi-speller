@@ -14,7 +14,21 @@ let working = false, lastText = "", lastMs = null;
 const GHOST = /(시청해\s*주셔서\s*감사|구독과?\s*좋아요|자막\s*제공|다음\s*영상에서\s*만나|MBC\s*뉴스|이덕영)/;
 
 let loadedDevice = null;
-const OPTS = { language: "korean", task: "transcribe", return_timestamps: false };
+const OPTS = { language: "korean", task: "transcribe", return_timestamps: false, no_repeat_ngram_size: 4 };
+
+// 소리가 없거나 잡음일 때 모델이 지어내는 글자(같은 말 반복, 한글이 거의 없는 영어 낱말)를 걸러낸다.
+function isJunk(text) {
+  if (GHOST.test(text)) return true;
+  const words = text.split(/\s+/).filter(Boolean);
+  let run = 1;
+  for (let i = 1; i < words.length; i++) { run = words[i] === words[i - 1] ? run + 1 : 1; if (run >= 4) return true; }
+  const letters = text.match(/[A-Za-z\uAC00-\uD7A3]/g) || [];
+  const hangul = text.match(/[\uAC00-\uD7A3]/g) || [];
+  if (letters.length >= 6 && hangul.length / letters.length < 0.3) return true;
+  return false;
+}
+let perfN = 0;
+const perfLog = (job, sec, ms, text, junk) => { if (perfN++ < 60 || junk) emit("log", { line: `${job.kind} ${job.source} ${sec.toFixed(1)}s→${ms}ms ${junk ? "걸러냄 " : ""}"${String(text).slice(0, 60)}"` }); };
 
 async function gpuInfo() {
   if (bridge.test) return { gpu: !!bridge.testGpu, f16: true };
@@ -44,7 +58,7 @@ async function loadModel(device, dtype) {
     env.useBrowserCache = false;
     const wasm = env.backends.onnx.wasm;
     wasm.wasmPaths = new URL("./vendor/", location.href).href;
-    wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 2) - 1)) : 1;
+    wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) : 1;
     wasm.proxy = device !== "webgpu"; // GPU 방식은 별도 작업 줄(proxy)과 함께 쓸 수 없다
     let pipe;
     try { pipe = await pipeline("automatic-speech-recognition", MODEL_ID, { dtype, device }); }
@@ -91,16 +105,18 @@ async function pump() {
         const out = await asr(job.audio, { max_new_tokens: tokenCap(sec) });
         const ms = Math.round(performance.now() - t0);
         const text = String((out && out.text) || "").replace(/\s+/g, " ").trim();
+        const junk = !!text && isJunk(text);
+        perfLog(job, sec, ms, text, junk);
         if (job.kind === "final") {
           lastMs = ms; lastInterim[job.source] = null;
-          if (text && !GHOST.test(text) && text !== lastText) { lastText = text; emit("text", { source: job.source, text }); }
+          if (text && !junk && text !== lastText) { lastText = text; emit("text", { source: job.source, text }); }
           else emit("interim", { source: job.source, text: "" }); // 임시 글자를 지운다
         } else {
           const s = sources[job.source];
           if (s && s.seg.current() === job.id) { // 그 사이 말이 끝났거나 다른 구간이 되었다면 버린다
             lastInterim[job.source] = { id: job.id, ms: job.ms };
             lastMs = ms;
-            if (text && !GHOST.test(text)) emit("interim", { source: job.source, text });
+            if (text && !junk) emit("interim", { source: job.source, text });
           }
         }
         emit("status", { phase: "listening", pending: finals.length, lastMs });

@@ -136,6 +136,7 @@ function createVoice({ app, BrowserWindow, ipcMain, dialog, net, protocol, sessi
     if (!asrWin || asrWin.isDestroyed() || e.sender !== asrWin.webContents || !ev || typeof ev.type !== "string") return;
     if (ev.type === "ready") { if (readyResolve) readyResolve(); return; }
     if (ev.type === "reply") { const f = waiters.get(ev.id); if (f) { waiters.delete(ev.id); f(ev); } return; }
+    if (ev.type === "log") { log("[인식] " + String(ev.line || "").slice(0, 300)); return; }
     if (ev.type === "ended") active.delete(ev.source);
     if (["text", "interim", "status", "error", "ended"].includes(ev.type)) toUI(ev);
     if (ev.type === "status") scheduleIdle();

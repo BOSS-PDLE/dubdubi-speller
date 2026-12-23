@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>둡둡이 맞춤법 v13</title>
+<title>둡둡이 맞춤법 v14</title>
 <meta name="claude:search" content="한국어 맞춤법과 띄어쓰기를 검사하는 도구. 글이나 SRT 자막을 넣고 고친 결과에서 틀린 부분을 붉게 보여 주고 복사하거나 저장한다.">
 <style>
 :root{--bg:#f2f0ea;--card:#faf9f6;--ink:#2c302e;--sub:#666c69;--line:#ddd9ce;--mark:#c9382c;--go:#3a7560;--on:#fbfaf7;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
@@ -119,7 +119,7 @@ button.menu b{font-size:1.4em;font-weight:400;color:var(--sub)}
 <body>
 <div id="dim" aria-hidden="true"></div>
 <main>
-<div class="bar"><h1>둡둡이 맞춤법 <span class="ver">v13</span></h1><span id="nav" class="nav" hidden><button class="icon" id="back" aria-label="뒤로 가기" title="뒤로 가기 (Esc)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button class="icon" id="home" aria-label="홈" title="홈으로"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7M6 10v9.5h4.5v-5h3v5H18V10"/></svg></button><span id="roomTitle" role="status"></span></span><button id="cz" aria-expanded="false">설정</button><button id="note" aria-expanded="false">NO:TE</button><button id="pin" aria-pressed="false">항상 위</button></div>
+<div class="bar"><h1>둡둡이 맞춤법 <span class="ver">v14</span></h1><span id="nav" class="nav" hidden><button class="icon" id="back" aria-label="뒤로 가기" title="뒤로 가기 (Esc)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button class="icon" id="home" aria-label="홈" title="홈으로"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7M6 10v9.5h4.5v-5h3v5H18V10"/></svg></button><span id="roomTitle" role="status"></span></span><button id="cz" aria-expanded="false">설정</button><button id="note" aria-expanded="false">NO:TE</button><button id="pin" aria-pressed="false">항상 위</button></div>
 <section id="vSettings" class="view" hidden>
 <button class="menu" id="goEngine"><span class="mt">검색 엔진</span><small id="engNow"></small><b aria-hidden="true">›</b></button>
 <button class="menu" id="goVoice" hidden><span class="mt">음성 입력</span><small id="voiceNow"></small><b aria-hidden="true">›</b></button>
