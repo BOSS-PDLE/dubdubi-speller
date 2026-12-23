@@ -32,14 +32,23 @@ function registerScheme(protocol) {
   protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 }
 
-function createVoice({ app, BrowserWindow, ipcMain, dialog, net, protocol, session, desktopCapturer, getMainWin, getKv, TEST }) {
+function createVoice({ app, BrowserWindow, ipcMain, dialog, net, protocol, session, desktopCapturer, getMainWin, getKv, setKv, TEST }) {
   const modelsRoot = () => path.join(app.getPath("userData"), "models");
   const modelPath = () => path.join(modelsRoot(), MODEL_DIR);
   const doneMark = (device) => path.join(modelPath(), ".complete-" + device);
   const readMark = (device) => { try { return JSON.parse(fs.readFileSync(doneMark(device), "utf8")); } catch (e) { return null; } };
   const modelReady = (device) => !!readMark(device);
 
-  let gpuBroken = false, chosen = null, prewarming = null, screenCache = null, modelLoaded = false;
+  const logFile = () => path.join(app.getPath("userData"), "voice.log");
+  const log = (msg) => {
+    try {
+      const f = logFile();
+      try { if (fs.statSync(f).size > 200000) fs.writeFileSync(f, ""); } catch (e) {}
+      fs.appendFileSync(f, `[${new Date().toISOString()}] v${app.getVersion()} ${msg}\n`);
+    } catch (e) {}
+  };
+  let gpuBroken = !!getKv && getKv().voiceGpuFail === app.getVersion(); // 같은 버전에서 GPU가 실패했으면 다시 시도하지 않는다
+  let chosen = null, prewarming = null, screenCache = null, modelLoaded = false;
   const prewarmOn = () => !getKv || getKv().voicePrewarm !== "0"; // 기본: 미리 준비 켜짐
   let asrWin = null, ready = null, readyResolve = null, idleTimer = null, nextId = 1;
   const waiters = new Map();
@@ -109,7 +118,7 @@ function createVoice({ app, BrowserWindow, ipcMain, dialog, net, protocol, sessi
       webPreferences: {
         preload: path.join(__dirname, "asr-preload.js"),
         contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, spellcheck: false,
-        additionalArguments: TEST && process.env.SC_ASR_FAKE ? ["--asr-test", ...(process.env.SC_ASR_GPU ? ["--asr-gpu"] : []), ...(process.env.SC_ASR_GPUFAIL ? ["--asr-gpufail"] : []), ...(process.env.SC_ASR_DELAY ? ["--asr-delay=" + process.env.SC_ASR_DELAY] : [])] : [],
+        additionalArguments: TEST && process.env.SC_ASR_FAKE ? ["--asr-test", ...(process.env.SC_ASR_GPU ? ["--asr-gpu"] : []), ...(process.env.SC_ASR_GPUFAIL ? ["--asr-gpufail"] : []), ...(process.env.SC_ASR_CORRUPT ? ["--asr-corrupt"] : []), ...(process.env.SC_ASR_DELAY ? ["--asr-delay=" + process.env.SC_ASR_DELAY] : [])] : [],
       },
     });
     asrWin.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
@@ -138,6 +147,34 @@ function createVoice({ app, BrowserWindow, ipcMain, dialog, net, protocol, sessi
     if (prewarmOn()) return;
     if (active.size === 0 && asrWin && !asrWin.isDestroyed()) idleTimer = setTimeout(() => { if (active.size === 0 && asrWin && !asrWin.isDestroyed()) asrWin.destroy(); }, 180000);
   }
+
+  // 음성 엔진 창을 닫고 깨끗한 상태로 다시 만든다(GPU 시도가 실패하면 그 창의 계산 상태가 망가지므로 꼭 필요).
+  async function resetWindow() {
+    if (asrWin && !asrWin.isDestroyed()) {
+      const w = asrWin;
+      await new Promise((res) => { w.once("closed", res); w.destroy(); setTimeout(res, 2000); });
+    }
+    asrWin = null; ready = null; modelLoaded = false;
+    await ensureWindow();
+  }
+  function noteGpuFail(why) {
+    gpuBroken = true; chosen = null;
+    log("GPU 방식 실패 → CPU로 전환: " + String(why || "").slice(0, 600));
+    if (setKv) setKv("voiceGpuFail", app.getVersion());
+  }
+  // 모델 파일이 깨진 것으로 보이는 오류인지
+  const looksCorrupt = (m) => /protobuf|Failed to load model|Can't create a session|invalid model|ERROR_CODE: ?[17]/i.test(String(m || ""));
+  function invalidate(device) {
+    try {
+      fs.rmSync(doneMark(device), { force: true });
+      const onnxDir = path.join(modelPath(), "onnx");
+      for (const f of fs.existsSync(onnxDir) ? fs.readdirSync(onnxDir) : []) {
+        const isQ = /_quantized\.onnx$/.test(f);
+        if (device === "wasm" ? isQ : !isQ) fs.rmSync(path.join(onnxDir, f), { force: true });
+      }
+    } catch (e) {}
+  }
+  const friendly = (m) => looksCorrupt(m) ? "음성 모델 파일을 읽지 못했어요. 파일이 손상된 것 같아 지웠어요. 버튼을 다시 누르면 새로 받아요." : String(m || "시작하지 못했어요.");
 
   // ---- 모델 내려받기 ----
   async function plan(device, f16) {
@@ -208,24 +245,37 @@ function createVoice({ app, BrowserWindow, ipcMain, dialog, net, protocol, sessi
         return { ok: true };
       }
       await ensureWindow();
-      if (!chosen) {
+      const pick = async () => {
+        if (chosen) return null;
         const info = await rpc({ cmd: "info" }, 20000).catch(() => ({}));
         const device = gpuBroken || !info.gpu ? "wasm" : "webgpu";
         const m = await ensureModel(device, info.f16 !== false);
         if (!m.ok) return { ok: false, cancelled: !!m.cancelled, message: m.cancelled ? "" : "음성 모델을 준비하지 못했어요." };
         chosen = { device, dtype: m.dtype };
-      }
+        return null;
+      };
+      let bad = await pick(); if (bad) return bad;
       if (!modelLoaded) toUI({ type: "status", phase: "loading" });
       let r = await rpc({ cmd: "start", source, device: chosen.device, dtype: chosen.dtype }, 300000);
       if (!r.ok && r.code === "gpu-failed") {
-        gpuBroken = true; chosen = null;
-        const m = await ensureModel("wasm");
-        if (!m.ok) return { ok: false, cancelled: !!m.cancelled, message: m.cancelled ? "" : "음성 모델을 준비하지 못했어요." };
-        chosen = { device: "wasm", dtype: m.dtype };
+        noteGpuFail(r.message);
+        await resetWindow();                 // 깨끗한 창에서 CPU 방식으로 다시
+        bad = await pick(); if (bad) return bad;
         toUI({ type: "status", phase: "loading" });
-        r = await rpc({ cmd: "start", source, device: "wasm", dtype: m.dtype }, 300000);
+        r = await rpc({ cmd: "start", source, device: chosen.device, dtype: chosen.dtype }, 300000);
       }
-      if (!r.ok) { scheduleIdle(); return { ok: false, message: r.message || "시작하지 못했어요." }; }
+      if (!r.ok && chosen && looksCorrupt(r.message)) {
+        // 한 번은 창을 새로 만들어 다시 시도한다(상태 문제일 수 있음)
+        log("모델 불러오기 오류, 창을 새로 만들어 재시도: " + String(r.message).slice(0, 600));
+        await resetWindow();
+        r = await rpc({ cmd: "start", source, device: chosen.device, dtype: chosen.dtype }, 300000);
+      }
+      if (!r.ok) {
+        log("시작 실패(" + (chosen && chosen.device) + "): " + String(r.message || "").slice(0, 600));
+        if (looksCorrupt(r.message) && chosen) { invalidate(chosen.device); chosen = null; }
+        scheduleIdle();
+        return { ok: false, message: friendly(r.message) };
+      }
       modelLoaded = true;
       active.add(source);
       if (r.warmMs != null) toUI({ type: "status", phase: "listening", lastMs: r.warmMs, device: r.device });
@@ -250,7 +300,9 @@ function createVoice({ app, BrowserWindow, ipcMain, dialog, net, protocol, sessi
           const mk = readMark(d);
           const r = await rpc({ cmd: "load", device: d, dtype: mk.dtype }, 300000);
           if (r.ok) { chosen = { device: d, dtype: mk.dtype }; modelLoaded = true; return; }
-          if (r.code === "gpu-failed") gpuBroken = true;
+          log("미리 준비 실패(" + d + "): " + String(r.message || "").slice(0, 600));
+          if (r.code === "gpu-failed") { noteGpuFail(r.message); await resetWindow(); }
+          else if (looksCorrupt(r.message)) { await resetWindow(); }
         }
       } catch (e) { /* 미리 준비가 실패해도 처음 누를 때 다시 시도한다 */ }
       finally { prewarming = null; if (!modelLoaded && active.size === 0) scheduleIdleNow(); }

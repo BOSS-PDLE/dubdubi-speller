@@ -33,6 +33,7 @@ async function loadModel(device, dtype) {
   loading = (async () => {
     if (bridge.test) {
       if (device === "webgpu" && bridge.testGpuFail) { const er = new Error("gpu"); er.code = "gpu-failed"; throw er; }
+      if (bridge.testCorrupt && device !== "webgpu") throw new Error("Can't create a session. ERROR_CODE: 7, ERROR_MESSAGE: Failed to load model because protobuf parsing failed.");
       if (bridge.testDelay) await new Promise((r) => setTimeout(r, bridge.testDelay));
       asr = async (audio) => { await new Promise((r) => setTimeout(r, 150)); return { text: audio.length > 16000 * 2.5 ? "시험 문장입니다 그리고 이어집니다" : "시험 문장입니다" }; }; loadedDevice = device; lastWarm = 0; return { device, warmMs: 0 };
     }
