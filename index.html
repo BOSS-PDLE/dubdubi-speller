@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>둡둡이 맞춤법 v15</title>
+<title>둡둡이 맞춤법 v16</title>
 <meta name="claude:search" content="한국어 맞춤법과 띄어쓰기를 검사하는 도구. 글이나 SRT 자막을 넣고 고친 결과에서 틀린 부분을 붉게 보여 주고 복사하거나 저장한다.">
 <style>
 :root{--bg:#f2f0ea;--card:#faf9f6;--ink:#2c302e;--sub:#666c69;--line:#ddd9ce;--mark:#c9382c;--go:#3a7560;--on:#fbfaf7;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
@@ -30,7 +30,7 @@ small{display:block;color:var(--sub)}
 .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px}
 .box h2{margin:0 0 6px;font-size:.85em;font-weight:600;color:var(--sub);letter-spacing:0}
 .box textarea{border:0;padding:0;min-height:150px}
-#vst{font-size:.85em;opacity:.75}
+#vst{font-size:.85em;opacity:.75;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.5em}
 button.icon{display:inline-flex;align-items:center;justify-content:center;padding:0 12px;min-height:39px;line-height:0}
 .acts{display:inline-flex;align-items:stretch;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .boxhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -39,7 +39,10 @@ button.icon{display:inline-flex;align-items:center;justify-content:center;paddin
 .voice{display:inline-flex;align-items:stretch;gap:6px;white-space:nowrap}
 #vmic[aria-pressed=true],#vsys[aria-pressed=true]{background:var(--go);color:var(--on)}
 #vmic[aria-pressed=true]:hover,#vsys[aria-pressed=true]:hover{background:var(--go)!important}
-.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap}
+.foot .acts{flex:none;flex-wrap:nowrap}
+#msg{flex:0 1 auto;min-width:0}
+@media(max-width:520px){.foot{flex-wrap:wrap}#vst{flex:1 0 100%;order:-1}.foot .acts{flex:1 0 auto}}
 .ver{font-size:.62em;font-weight:500;color:var(--sub);margin-left:.3em;letter-spacing:0}
 .bar h1{flex:1;font-size:19px;font-weight:600;margin:0;letter-spacing:-.02em}
 #out,#why{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -120,7 +123,7 @@ select.dev{font:inherit;color:var(--ink);background:var(--card);border:1px solid
 <body>
 <div id="dim" aria-hidden="true"></div>
 <main>
-<div class="bar"><h1>둡둡이 맞춤법 <span class="ver">v15</span></h1><span id="nav" class="nav" hidden><button class="icon" id="back" aria-label="뒤로 가기" title="뒤로 가기 (Esc)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button class="icon" id="home" aria-label="홈" title="홈으로"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7M6 10v9.5h4.5v-5h3v5H18V10"/></svg></button><span id="roomTitle" role="status"></span></span><button id="cz" aria-expanded="false">설정</button><button id="note" aria-expanded="false">NO:TE</button><button id="pin" aria-pressed="false">항상 위</button></div>
+<div class="bar"><h1>둡둡이 맞춤법 <span class="ver">v16</span></h1><span id="nav" class="nav" hidden><button class="icon" id="back" aria-label="뒤로 가기" title="뒤로 가기 (Esc)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button class="icon" id="home" aria-label="홈" title="홈으로"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7M6 10v9.5h4.5v-5h3v5H18V10"/></svg></button><span id="roomTitle" role="status"></span></span><button id="cz" aria-expanded="false">설정</button><button id="note" aria-expanded="false">NO:TE</button><button id="pin" aria-pressed="false">항상 위</button></div>
 <section id="vSettings" class="view" hidden>
 <button class="menu" id="goEngine"><span class="mt">검색 엔진</span><small id="engNow"></small><b aria-hidden="true">›</b></button>
 <button class="menu" id="goVoice" hidden><span class="mt">음성 입력</span><small id="voiceNow"></small><b aria-hidden="true">›</b></button>
@@ -140,6 +143,7 @@ select.dev{font:inherit;color:var(--ink);background:var(--card);border:1px solid
 <small>켜 두면 프로그램을 켤 때 음성 모델을 미리 불러와 두어서, 마이크·시스템 소리 버튼을 누르는 즉시 시작돼요. 대신 메모리를 수백 MB 넘게 쓸 수 있어요(컴퓨터에 따라 달라요). 끄면 버튼을 누를 때 불러오고, 3분 동안 쓰지 않으면 메모리를 돌려줘요.</small>
 <div class="set eng"><span class="lab">마이크</span><select id="micDev" class="dev" aria-label="마이크 장치"></select></div>
 <div class="set eng"><span class="lab">시스템 소리</span><select id="sysDev" class="dev" aria-label="시스템 소리 입력 장치"></select></div>
+<div class="set eng"><span class="lab">저장된 모델</span><span><span id="modelSize">확인 중…</span> <button id="modelClear" class="small">지우기</button></span></div>
 <div class="row"><button id="devRefresh" class="small">장치 목록 새로고침</button><span id="devMsg" class="sub" role="status"></span></div>
 <small>마이크는 쓸 장치를 고를 수 있어요. 시스템 소리는 기본으로 "컴퓨터에서 나오는 소리 전체(Windows 기본 출력 장치)"를 잡아요. 스피커나 헤드폰을 바꿨다면 Windows 설정에서 기본 출력 장치도 같이 바뀌었는지 확인해 주세요. 스테레오 믹스 같은 입력 장치를 직접 고르면 그 입력으로 받아요. 바꾼 뒤에는 버튼을 껐다 켜면 적용돼요.</small>
 </div>
@@ -615,6 +619,20 @@ if(api&&api.asr){
  $("micDev").onchange=()=>store.set("micDevice",$("micDev").value);
  $("sysDev").onchange=()=>store.set("sysDevice",$("sysDev").value);
  $("devRefresh").onclick=loadDevices;
+ async function showModel(){
+  const r=await api.asr.modelInfo().catch(()=>null);
+  $("modelSize").textContent=r&&r.mb>0?"약 "+r.mb+"MB (프로그램을 업데이트해도 다시 받지 않아요)":"없음";
+  $("modelClear").disabled=!(r&&r.mb>0);$("modelClear").textContent="지우기";
+ }
+ $("modelClear").onclick=async()=>{
+  const b=$("modelClear");
+  if(b.dataset.ask!=="1"){b.dataset.ask="1";b.textContent="정말 지울까요?";setTimeout(()=>{b.dataset.ask="";if(b.textContent==="정말 지울까요?")b.textContent="지우기"},4000);return}
+  b.dataset.ask="";
+  const r=await api.asr.modelClear().catch(()=>({ok:false}));
+  $("devMsg").textContent=r.ok?"지웠어요. 다음에 음성 버튼을 누르면 다시 받아요.":(r.message||"지우지 못했어요.");
+  showModel();
+ };
+ $("goVoice").addEventListener("click",showModel);
  $("goVoice").addEventListener("click",loadDevices);
 }
 </script>

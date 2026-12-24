@@ -367,6 +367,21 @@ function createVoice({ app, BrowserWindow, ipcMain, dialog, net, protocol, sessi
   }
   function scheduleIdleNow() { if (asrWin && !asrWin.isDestroyed() && active.size === 0 && !modelLoaded) asrWin.destroy(); }
 
+  const fromUI = (e) => { const w = getMainWin(); return !!w && e.sender === w.webContents && String(e.senderFrame && e.senderFrame.url).startsWith("file://"); };
+  const dirSize = (d) => { let n = 0; try { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); n += f.isDirectory() ? dirSize(p) : fs.statSync(p).size; } } catch (e) {} return n; };
+  ipcMain.handle("asr:modelInfo", (e) => fromUI(e) ? { ok: true, mb: Math.round(dirSize(modelPath()) / 1048576) } : { ok: false, mb: 0 });
+  ipcMain.handle("asr:modelClear", async (e) => {
+    if (!fromUI(e)) return { ok: false };
+    if (active.size > 0) return { ok: false, message: "마이크·시스템 소리를 먼저 꺼 주세요." };
+    try {
+      if (asrWin && !asrWin.isDestroyed()) { const w = asrWin; await new Promise((res) => { w.once("closed", res); w.destroy(); setTimeout(res, 2000); }); }
+      asrWin = null; ready = null; modelLoaded = false; chosen = null;
+      fs.rmSync(modelPath(), { recursive: true, force: true });
+      log("저장된 모델을 지웠어요");
+      return { ok: true };
+    } catch (err) { return { ok: false, message: "지우지 못했어요: " + String((err && err.message) || err) }; }
+  });
+
   // 설정 화면에서 쓸 입력 장치 목록(마이크, 스테레오 믹스 등)
   ipcMain.handle("asr:devices", async (e) => {
     const w = getMainWin();
