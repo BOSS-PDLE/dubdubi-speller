@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>둡둡이 맞춤법 v16</title>
+<title>둡둡이 맞춤법 v17</title>
 <meta name="claude:search" content="한국어 맞춤법과 띄어쓰기를 검사하는 도구. 글이나 SRT 자막을 넣고 고친 결과에서 틀린 부분을 붉게 보여 주고 복사하거나 저장한다.">
 <style>
 :root{--bg:#f2f0ea;--card:#faf9f6;--ink:#2c302e;--sub:#666c69;--line:#ddd9ce;--mark:#c9382c;--go:#3a7560;--on:#fbfaf7;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
@@ -115,6 +115,35 @@ button.menu b{font-size:1.4em;font-weight:400;color:var(--sub)}
 .pick button[aria-pressed=true]{background:var(--go);color:var(--on)}
 .pick button[aria-pressed=true]:hover{background:var(--go)!important}
 .set.eng{grid-template-columns:6em 1fr}
+.hd-r{display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.chk{display:inline-flex;align-items:center;gap:5px;font-size:.8em;font-weight:400;color:var(--sub);cursor:pointer;user-select:none}
+.chk input{width:13px;height:13px;margin:0;accent-color:var(--go);cursor:pointer}
+.chk input:disabled{cursor:default}
+.doc details{border:1px solid var(--line);border-radius:10px;background:var(--card);margin-top:10px}
+.doc summary{cursor:pointer;padding:12px 16px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.doc summary::-webkit-details-marker{display:none}
+.doc summary::after{content:"+";color:var(--sub);font-weight:400;font-size:1.2em}
+.doc details[open] summary::after{content:"–"}
+.doc .body{padding:0 16px 14px;color:var(--sub);font-size:.92em;line-height:1.75}
+.doc .body p{margin:6px 0}.doc .body ul{margin:4px 0;padding-left:1.15em}.doc .body li{margin:2px 0}
+.doc .body b{color:var(--ink);font-weight:600}
+.doc .lead{color:var(--sub);font-size:.9em;margin:2px 2px 0}
+.pn .day{margin:18px 0 4px;font-weight:600;color:var(--ink)}
+.pn .day small{display:inline;font-weight:400;color:var(--sub);margin-left:.5em}
+.pn ul{list-style:none;margin:0;padding:0}
+.pn li{color:var(--sub);font-size:.92em;line-height:1.75;padding-left:.9em;text-indent:-.9em}
+.pn li::before{content:"- "}
+.krow{display:grid;grid-template-columns:minmax(7.5em,11em) 1fr auto;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.krow:first-child{border-top:0}
+.krow .kn{font-weight:600}
+.krow .kc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chipw{display:inline-flex;align-items:stretch}
+button.chip{padding:3px 10px;font-size:.88em;border-radius:8px 0 0 8px;border-right:0}
+button.chipx{padding:3px 7px;font-size:.88em;border-radius:0 8px 8px 0;color:var(--sub)}
+button.chip.rec{background:var(--go);color:var(--on)}
+.krow .none{color:var(--sub);font-size:.88em}
+#keyMsg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:1.7em;margin-top:8px;color:var(--sub);font-size:.9em}
+@media(max-width:520px){.krow{grid-template-columns:1fr auto}.krow .kn{grid-column:1/-1}}
 select.dev{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0;width:100%;text-overflow:ellipsis}
 @media(max-width:520px){main{padding:8px!important}.box{padding:8px;margin-top:8px}.bar h1{display:none}.bar{justify-content:flex-end}button{padding:5px 10px}.set{grid-template-columns:5em auto}.set input[type=range]{grid-column:1/-1;order:3}}
 @media(max-height:460px){main>p{display:none}.bar h1{display:none}}
@@ -123,11 +152,14 @@ select.dev{font:inherit;color:var(--ink);background:var(--card);border:1px solid
 <body>
 <div id="dim" aria-hidden="true"></div>
 <main>
-<div class="bar"><h1>둡둡이 맞춤법 <span class="ver">v16</span></h1><span id="nav" class="nav" hidden><button class="icon" id="back" aria-label="뒤로 가기" title="뒤로 가기 (Esc)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button class="icon" id="home" aria-label="홈" title="홈으로"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7M6 10v9.5h4.5v-5h3v5H18V10"/></svg></button><span id="roomTitle" role="status"></span></span><button id="cz" aria-expanded="false">설정</button><button id="note" aria-expanded="false">NO:TE</button><button id="pin" aria-pressed="false">항상 위</button></div>
+<div class="bar"><h1>둡둡이 맞춤법 <span class="ver">v17</span></h1><span id="nav" class="nav" hidden><button class="icon" id="back" aria-label="뒤로 가기" title="뒤로 가기 (Esc)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button class="icon" id="home" aria-label="홈" title="홈으로"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7M6 10v9.5h4.5v-5h3v5H18V10"/></svg></button><span id="roomTitle" role="status"></span></span><button id="cz" aria-expanded="false">설정</button><button id="note" aria-expanded="false">NO:TE</button><button id="pin" aria-pressed="false">항상 위</button></div>
 <section id="vSettings" class="view" hidden>
 <button class="menu" id="goEngine"><span class="mt">검색 엔진</span><small id="engNow"></small><b aria-hidden="true">›</b></button>
 <button class="menu" id="goVoice" hidden><span class="mt">음성 입력</span><small id="voiceNow"></small><b aria-hidden="true">›</b></button>
 <button class="menu" id="goCustom"><span class="mt">커스터마이징</span><small>글자 크기 · 화면 밝기 · 글자색 · 강조색</small><b aria-hidden="true">›</b></button>
+<button class="menu" id="goKeys"><span class="mt">단축키</span><small id="keysNow"></small><b aria-hidden="true">›</b></button>
+<button class="menu" id="goManual"><span class="mt">설명서</span><small>기능을 한눈에 보기</small><b aria-hidden="true">›</b></button>
+<button class="menu" id="goPatch"><span class="mt">패치 노트</span><small id="patchNow"></small><b aria-hidden="true">›</b></button>
 </section>
 <section id="vEngine" class="view" hidden>
 <div class="box">
@@ -157,11 +189,88 @@ select.dev{font:inherit;color:var(--ink);background:var(--card);border:1px solid
 <small>숫자 칸에서 ↑↓ 키나 마우스 휠로 1%씩 조절할 수 있어요. 교정 결과의 빨간색은 바꿀 수 없어요.</small>
 </div>
 </section>
+<section id="vKeys" class="view" hidden>
+<div class="box">
+<div class="head"><h2>단축키</h2><button id="keysReset" class="small">모두 기본값</button></div>
+<div id="keyList"></div>
+<div id="keyMsg" role="status"></div>
+<small>키 이름을 누르면 다른 키로 바꾸고, ✕로 지우고, +로 키를 더해요. 단축키에는 Ctrl·Alt 같은 보조 키를 함께 써야 해요 (Esc·F1~F12는 혼자서도 돼요. 검사하기는 Enter도 돼요). 글자 복사·붙여넣기·되돌리기(Ctrl+C, V, X, A, Z) 같은 글 편집 키는 Windows 기본 기능이라 바꿀 수 없어요.</small>
+</div>
+</section>
+<section id="vManual" class="view doc" hidden>
+<p class="lead">둡둡이 맞춤법의 기능을 모았어요. 제목을 누르면 펼쳐져요.</p>
+<details open><summary>기본 사용법</summary><div class="body">
+<ul>
+<li><b>원문</b> 칸에 글을 쓰거나 붙여 넣고 <b>검사하기</b>를 누르세요. <b>Enter</b>로 바로 검사하고, 줄을 바꾸려면 <b>Shift+Enter</b>를 눌러요.</li>
+<li><b>교정 결과</b>에서 고친 곳은 빨간색으로 보여요. 결과는 <b>복사</b>하거나 <b>파일로 저장</b>할 수 있어요.</li>
+<li><b>틀린 이유</b> 버튼을 켜면 왜 고쳤는지 작은 글씨로 보여 줘요.</li>
+<li><b>파일 선택</b>으로 자막·글 파일(.txt .srt .vtt)을 열 수 있어요. 자막의 번호와 시간 줄은 건드리지 않고 글만 검사해요.</li>
+<li>맞춤법 검사 결과는 틀릴 수 있으니 꼭 확인하고 써 주세요.</li>
+</ul></div></details>
+<details><summary>띄어쓰기 검수</summary><div class="body">
+<p>원문 칸 위의 <b>띄어쓰기 검수</b> 체크박스로 켜고 끌 수 있어요.</p>
+<ul>
+<li><b>체크함(기본)</b> : 문장 중간에 띄어쓰기가 2번 이상 겹치면 1번으로 고쳐요. 검사기가 알려 주는 띄어쓰기 교정도 함께 반영해요.</li>
+<li><b>체크 안 함</b> : 띄어쓰기는 고치지 않고 입력한 그대로 나와요. 맞춤법만 고쳐요.</li>
+<li>마지막으로 고른 상태를 기억해요. 프로그램을 다시 켜도 그대로예요.</li>
+</ul></div></details>
+<details><summary>음성 입력 (마이크 · 시스템 소리)</summary><div class="body">
+<ul>
+<li>검사하기 옆의 <b>마이크</b>와 <b>스피커</b> 버튼으로 소리를 글자로 받아 적어요. 둘은 따로 켜도 되고 같이 켜도 돼요.</li>
+<li>마이크는 내 목소리, 스피커는 컴퓨터에서 나오는 소리(영상 등)를 받아 적어요.</li>
+<li>받아 적은 글은 <b>원문 칸에만</b> 들어가요. 검사는 직접 눌러 주세요.</li>
+<li>말하는 동안에도 글자가 바로 보이고, 말이 끝나면 확정돼요.</li>
+<li>인터넷 없이 내 컴퓨터에서 처리해요. 처음 한 번만 음성 모델(수백 MB)을 받아요.</li>
+<li><b>설정 › 음성 입력</b>에서 미리 준비, 마이크·시스템 소리 입력 장치, 저장된 모델 크기와 지우기를 다룰 수 있어요.</li>
+<li>시스템 소리는 Windows 기본 출력 장치의 소리를 잡아요. 스피커를 바꿨다면 Windows의 기본 출력 장치도 바꿔 주세요.</li>
+</ul></div></details>
+<details><summary>NO:TE (고치지 않을 단어)</summary><div class="body">
+<ul>
+<li>고유명사나 줄임말처럼 <b>고치지 않았으면 하는 단어</b>를 등록해 두는 곳이에요. 우측 위 <b>NO:TE</b> 버튼으로 들어가요.</li>
+<li>단어를 입력하고 <b>등록</b>, 체크한 단어는 <b>삭제</b>할 수 있어요. <b>목록</b>으로 한눈에 보고, 잘못 지웠으면 <b>되돌리기</b>(Ctrl+Z), 되돌린 걸 다시 하려면 <b>다시 하기</b>(Ctrl+Shift+Z)를 눌러요.</li>
+<li><b>내보내기·가져오기</b>로 txt 파일에 저장하거나 불러올 수 있어요.</li>
+<li>등록한 단어와 겹치는 제안은 결과에 반영하지 않아요.</li>
+</ul></div></details>
+<details><summary>설정</summary><div class="body">
+<ul>
+<li><b>검색 엔진</b> : 네이버+다음(기본), 네이버, 다음 중 고를 수 있어요. 둘 다 쓰면 더 많이 잡지만 조금 느려요.</li>
+<li><b>음성 입력</b> : 위의 음성 입력 설명을 보세요.</li>
+<li><b>커스터마이징</b> : 글자 크기, 화면 밝기, 글자색, 강조색을 바꿔요. <b>기본값</b>으로 되돌릴 수 있어요. 교정 결과의 빨간색은 바뀌지 않아요.</li>
+<li><b>단축키</b> : 기능마다 키를 바꾸고, 지우고, 더할 수 있어요. 이미 쓰는 키면 알려 주고 옮길지 물어봐요. <b>모두 기본값</b>으로 되돌릴 수 있어요.</li>
+<li><b>설명서</b>와 <b>패치 노트</b>는 지금 보는 이 화면이에요.</li>
+</ul></div></details>
+<details><summary>창과 단축키</summary><div class="body">
+<ul>
+<li><b>항상 위</b> : 다른 창 위에 계속 띄워 둬요. 다시 누르면 꺼져요.</li>
+<li>창 크기는 자유롭게 줄이거나 늘릴 수 있어요.</li>
+<li>설정이나 NO:TE 안에서는 <b>뒤로 가기</b>(Esc 또는 Alt+←)와 <b>홈</b> 버튼으로 돌아와요.</li>
+</ul>
+<p><b>기본 단축키</b> (설정 › 단축키에서 바꾸거나 지울 수 있어요)</p>
+<ul>
+<li><b>Enter</b> : 원문 검사 / <b>Shift+Enter</b> : 줄바꿈</li>
+<li><b>Ctrl+Z</b> : 되돌리기. 원문 칸에서는 직접 입력한 글을, NO:TE에서는 등록·삭제·가져오기를 되돌려요.</li>
+<li><b>Ctrl+Shift+Z</b> (또는 Ctrl+Y) : 되돌린 것을 다시 하기</li>
+<li><b>Esc</b> 또는 <b>Alt+←</b> : 설정·NO:TE에서 뒤로 가기</li>
+</ul>
+<p>마이크 켜기/끄기, 시스템 소리, 항상 위, 결과 복사처럼 기본 키가 없는 기능에도 <b>설정 › 단축키</b>에서 키를 정해 줄 수 있어요.</p></div></details>
+<details><summary>업데이트</summary><div class="body">
+<ul>
+<li>프로그램을 켜면 새 버전이 있는지 자동으로 확인해요. 있으면 안내창이 떠요.</li>
+<li>업데이트가 끝나면 무엇이 바뀌었는지 안내창으로 알려 줘요. 지난 내용은 <b>패치 노트</b>에서 볼 수 있어요.</li>
+<li>음성 모델은 프로그램과 따로 저장돼서 업데이트해도 다시 받지 않아요.</li>
+</ul></div></details>
+</section>
+<section id="vPatch" class="view doc pn" hidden>
+<div class="box">
+<div class="head"><h2>패치 노트</h2><button id="pnOrder" class="small">최신 순</button></div>
+<div id="pnList"></div>
+</div>
+</section>
 <section id="vNote" class="view" hidden>
 <div id="panel" class="box">
 <h2 id="ntitle"></h2>
 <input type="text" id="word" placeholder="등록할 단어" aria-label="등록할 단어">
-<div class="row"><button id="add">등록</button><button id="del">삭제</button><button id="all">목록</button><button id="undo">되돌리기</button></div>
+<div class="row"><button id="add">등록</button><button id="del">삭제</button><button id="all">목록</button><button id="undo">되돌리기</button><button id="redo">다시 하기</button></div>
 <div class="row"><button id="exp">내보내기</button><button id="imp">가져오기</button><input id="impf" type="file" accept=".txt,text/plain" hidden><span id="noteMsg" class="sub" role="status"></span></div>
 <label class="all"><input type="checkbox" id="every"> 전체 선택</label>
 <div id="words"></div>
@@ -170,7 +279,7 @@ select.dev{font:inherit;color:var(--ink);background:var(--card);border:1px solid
 </section>
 <section id="vHome" class="view">
 <div class="box grow">
-<div class="boxhead"><h2>원문</h2><span id="len" class="cnt" aria-live="off">0자</span></div>
+<div class="boxhead"><h2>원문</h2><span class="hd-r"><label class="chk" title="체크하면 겹친 띄어쓰기를 1칸으로 고치고 띄어쓰기도 교정해요. 끄면 띄어쓰기는 입력한 그대로 둬요."><input type="checkbox" id="spfix" checked> 띄어쓰기 검수</label><span id="len" class="cnt" aria-live="off">0자</span></span></div>
 <textarea id="src" placeholder="글을 붙여 넣거나 자막 파일을 여세요."></textarea>
 <input type="file" id="file" accept=".txt,.srt,.vtt" aria-label="자막 파일 열기">
 <div class="foot"><span id="vst" class="sub" role="status"></span><span id="msg" role="status"></span><span class="acts"><button class="main" id="run">검사하기</button> <span id="voice" class="voice" hidden><button class="icon" id="vmic" aria-pressed="false" aria-label="마이크" title="마이크 — 말하는 소리를 글자로 받아 적어요"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button> <button class="icon" id="vsys" aria-pressed="false" aria-label="시스템 소리" title="시스템 소리 — 컴퓨터에서 나오는 소리(영상 등)를 글자로 받아 적어요"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button></span></span></div>
@@ -193,7 +302,7 @@ const store={
 };
 if(api)document.documentElement.classList.add("app");
 let lines=[],name="교정본.txt",sample=null,dl=null,busy=false,result="";
-let fixMap=new Map(),textIdx=new Set(),doneLines=new Set(),finished=false,runId=0,stats={prot:0},reasonMap=new Map(),warnMap=new Map();
+let fixMap=new Map(),textIdx=new Set(),doneLines=new Set(),finished=false,runId=0,stats={prot:0,multi:0},reasonMap=new Map(),warnMap=new Map();
 $("keep").value=store.get("keep")||"";
 function setPinUI(on){$("pin").setAttribute("aria-pressed",on)}
 (async()=>{
@@ -262,7 +371,9 @@ bind("fs","s",200);bind("br","b",100);
 [["ink","ink"],["accent","c"]].forEach(([id,k])=>{$(id).oninput=()=>{look[k]=$(id).value;paint({col:id});saveLook()}});
 $("rs").onclick=()=>{look={...DEF};paint();saveLook()};
 // ---- 방 이동: 설정·NO:TE는 위로 펼치지 않고, 화면 전체가 그 방으로 바뀐다 ----
-const ROOMS={home:["vHome",""],settings:["vSettings","설정"],engine:["vEngine","설정 › 검색 엔진"],custom:["vCustom","설정 › 커스터마이징"],voice:["vVoice","설정 › 음성 입력"],note:["vNote","NO:TE"]};
+const ROOMS={home:["vHome",""],settings:["vSettings","설정"],engine:["vEngine","설정 › 검색 엔진"],custom:["vCustom","설정 › 커스터마이징"],voice:["vVoice","설정 › 음성 입력"],note:["vNote","NO:TE"],keys:["vKeys","설정 › 단축키"],manual:["vManual","설정 › 설명서"],patch:["vPatch","설정 › 패치 노트"]};
+const SETROOMS=["settings","engine","custom","voice","keys","manual","patch"];
+var recording=null;
 let room="home",trail=[];
 function show(r,dir){
  room=r;
@@ -271,21 +382,21 @@ function show(r,dir){
  $("nav").hidden=r==="home";
  const h1=document.querySelector(".bar h1");if(h1)h1.hidden=r!=="home";
  $("roomTitle").textContent=ROOMS[r][1];
- const inSet=["settings","engine","custom","voice"].includes(r);
+ const inSet=SETROOMS.includes(r);
+ if(r!=="keys")recording=null;
  $("cz").setAttribute("aria-expanded",inSet);$("note").setAttribute("aria-expanded",r==="note");
  if(r==="home")setTimeout(()=>{if(!$("src").readOnly)$("src").focus()},0);
 }
 function enter(r){if(r===room)return;trail.push(room);show(r,"in-right")}
 function goBack(){if(room==="home")return;show(trail.pop()||"home","in-left")}
 function goHome(){if(room==="home")return;trail=[];show("home","in-left")}
-$("cz").onclick=()=>{["settings","engine","custom","voice"].includes(room)?goHome():(trail=[],enter("settings"))};
+$("cz").onclick=()=>{SETROOMS.includes(room)?goHome():(trail=[],enter("settings"))};
 $("note").onclick=()=>{room==="note"?goHome():(trail=[],enter("note"))};
 $("back").onclick=goBack;$("home").onclick=goHome;
-$("goEngine").onclick=()=>enter("engine");$("goVoice").onclick=()=>enter("voice");$("goCustom").onclick=()=>enter("custom");
-document.addEventListener("keydown",e=>{if(room!=="home"&&(e.key==="Escape"||(e.altKey&&e.key==="ArrowLeft"))){e.preventDefault();goBack()}});
+$("goEngine").onclick=()=>enter("engine");$("goVoice").onclick=()=>enter("voice");$("goCustom").onclick=()=>enter("custom");$("goManual").onclick=()=>enter("manual");$("goKeys").onclick=()=>enter("keys");$("goPatch").onclick=()=>enter("patch");
 document.addEventListener("mouseup",e=>{if(e.button===3&&room!=="home"){e.preventDefault();goBack()}});
 paint();
-let words=$("keep").value.split(",").map(w=>w.trim()).filter(Boolean),past=[],picked=new Set(),full=false;
+let words=$("keep").value.split(",").map(w=>w.trim()).filter(Boolean),past=[],future=[],picked=new Set(),full=false;
 function draw(){
  $("keep").value=words.join(",");
  $("ntitle").textContent=`고치지 않을 단어 저장소 (${words.length}개)`;
@@ -298,12 +409,13 @@ function draw(){
  $("all").textContent=full?"최근만 보기":"목록";state();
 }
 function state(){
- $("del").disabled=!picked.size;$("undo").disabled=!past.length;
+ $("del").disabled=!picked.size;$("undo").disabled=!past.length;$("redo").disabled=!future.length;
  $("every").checked=words.length>0&&picked.size===words.length;
 }
 function saveWords(){store.set("keep",words.join(","))}
-function change(next){past.push(words);words=next;picked.clear();draw();saveWords()}
-function undo(){if(!past.length)return;words=past.pop();picked.clear();draw();saveWords()}
+function change(next){past.push(words);future.length=0;words=next;picked.clear();draw();saveWords()}
+function undo(){if(!past.length)return;future.push(words);words=past.pop();picked.clear();draw();saveWords()}
+function redo(){if(!future.length)return;past.push(words);words=future.pop();picked.clear();draw();saveWords()}
 function add(){
  const w=$("word").value.replace(/,/g,"").trim();
  if(w&&!words.includes(w))change([...words,w]);
@@ -314,7 +426,7 @@ $("add").onclick=add;
 $("word").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)add()};
 $("del").onclick=()=>change(words.filter(w=>!picked.has(w)));
 $("all").onclick=()=>{full=!full;draw()};
-$("undo").onclick=undo;
+$("undo").onclick=undo;$("redo").onclick=redo;
 function noteSay(t){$("noteMsg").textContent=t;clearTimeout(noteSay.t);noteSay.t=setTimeout(()=>{$("noteMsg").textContent=""},5000)}
 $("exp").onclick=async()=>{
  if(!words.length){noteSay("내보낼 단어가 없어요.");return}
@@ -331,15 +443,135 @@ $("impf").onchange=async e=>{
  if(add.length)change([...words,...add]);
  noteSay(add.length?add.length+"개를 가져왔어요."+(got.length-add.length>0?" (이미 있는 "+(got.length-add.length)+"개는 건너뜀)":""):"새로 추가된 단어가 없어요.");
 };
+// ---- 단축키 (설정 › 단축키에서 바꿀 수 있어요) ----
+const ACTIONS=[
+ {id:"run",name:"검사하기",scope:"src",def:["Enter"],bare:["Enter"],run:()=>{if(!$("run").disabled)$("run").click()}},
+ {id:"back",name:"뒤로 가기",scope:"app",def:["Escape","Alt+ArrowLeft"],run:()=>{if(room==="home")return false;goBack()}},
+ {id:"home",name:"홈으로",scope:"app",def:[],run:()=>{if(room==="home")return false;goHome()}},
+ {id:"undo",name:"되돌리기 (NO:TE)",scope:"note",def:["Ctrl+Z"],run:()=>undo()},
+ {id:"redo",name:"다시 하기 (NO:TE)",scope:"note",def:["Ctrl+Shift+Z","Ctrl+Y"],run:()=>redo()},
+ {id:"mic",name:"마이크 켜기/끄기",scope:"app",def:[],need:"asr",run:()=>$("vmic").click()},
+ {id:"sys",name:"시스템 소리 켜기/끄기",scope:"app",def:[],need:"asr",run:()=>$("vsys").click()},
+ {id:"pin",name:"항상 위",scope:"app",def:[],need:"api",run:()=>$("pin").click()},
+ {id:"why",name:"틀린 이유 보기/숨기기",scope:"app",def:[],run:()=>$("whyBtn").click()},
+ {id:"copy",name:"결과 복사",scope:"app",def:[],run:()=>$("copy").click()},
+ {id:"save",name:"파일로 저장",scope:"app",def:[],run:()=>$("save").click()},
+ {id:"settings",name:"설정 열기/닫기",scope:"app",def:[],run:()=>$("cz").click()},
+ {id:"notes",name:"NO:TE 열기/닫기",scope:"app",def:[],run:()=>$("note").click()},
+];
+const actOf=id=>ACTIONS.find(a=>a.id===id);
+let keyOv={};
+try{
+ const o=JSON.parse(store.get("keys")||"{}");
+ if(o&&typeof o==="object")ACTIONS.forEach(a=>{const v=o[a.id];if(Array.isArray(v)&&v.every(x=>typeof x==="string"&&x.length<40))keyOv[a.id]=[...new Set(v)].slice(0,3)});
+}catch(e){keyOv={}}
+const binds=id=>keyOv[id]||actOf(id).def;
+function saveKeys(){store.set("keys",JSON.stringify(keyOv))}
+const MODKEY={Control:1,Shift:1,Alt:1,Meta:1,AltGraph:1,Process:1,Dead:1,Unidentified:1};
+function keyName(e){
+ if(MODKEY[e.key])return null;
+ const c=e.code||"";
+ if(/^Key[A-Z]$/.test(c))return c.slice(3);
+ if(/^Digit\d$/.test(c))return c.slice(5);
+ if(/^Numpad\d$/.test(c))return "Num"+c.slice(6);
+ if(e.key===" ")return "Space";
+ return e.key.length===1?e.key.toUpperCase():e.key;
+}
+function comboOf(e){
+ const k=keyName(e);if(!k)return null;
+ return[(e.ctrlKey||e.metaKey)?"Ctrl":"",e.altKey?"Alt":"",e.shiftKey?"Shift":"",k].filter(Boolean).join("+");
+}
+const KEYLABEL={Escape:"Esc",ArrowLeft:"←",ArrowRight:"→",ArrowUp:"↑",ArrowDown:"↓"};
+const labelOf=c=>c.split("+").map(p=>KEYLABEL[p]||p).join("+");
+function badKey(a,c){
+ const p=c.split("+"),k=p[p.length-1],ctrl=p.includes("Ctrl"),alt=p.includes("Alt");
+ if(alt&&k==="F4")return "Alt+F4는 Windows가 창을 닫는 데 써서 쓸 수 없어요.";
+ if(ctrl&&["C","V","X","A"].includes(k))return "글자 복사·붙여넣기 같은 글 편집 키라 쓸 수 없어요.";
+ if(ctrl&&["Z","Y"].includes(k)&&a.scope!=="note")return "글자를 되돌리는 기본 키라 쓸 수 없어요.";
+ if(ctrl||alt||/^F\d+$/.test(k)||k==="Escape"||(a.bare&&a.bare.includes(k)))return "";
+ return "Ctrl이나 Alt 같은 보조 키를 같이 눌러 주세요.";
+}
+const avail=a=>!a.need||(a.need==="api"?!!api:!!(api&&api.asr));
 document.addEventListener("keydown",e=>{
- if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.code!=="KeyZ"||$("vNote").hidden)return;
- const t=e.target;
- if(t.tagName==="TEXTAREA"||(t===$("word")&&t.value))return;
- e.preventDefault();undo();
-});
+ if(e.isComposing)return;
+ if(recording){
+  e.preventDefault();e.stopPropagation();
+  const c=comboOf(e);if(c)tryAssign(c);
+  return;
+ }
+ const c=comboOf(e);if(!c)return;
+ for(const a of ACTIONS){
+  if(!avail(a)||!binds(a.id).includes(c))continue;
+  if(a.scope==="src"&&e.target!==$("src"))continue;
+  if(a.scope==="note"){
+   if($("vNote").hidden)continue;
+   const t=e.target;if(t.tagName==="TEXTAREA"||(t===$("word")&&t.value))continue;
+  }
+  if(a.run()===false)continue;
+  e.preventDefault();e.stopPropagation();return;
+ }
+},true);
+function keysSay(t,btn){
+ const m=$("keyMsg");m.textContent=t||"";
+ if(btn){const b=document.createElement("button");b.className="small";b.textContent=btn[0];b.onclick=btn[1];m.append(b)}
+}
+function setBinds(id,list){
+ const def=actOf(id).def;
+ if(list.length===def.length&&list.every((x,i)=>x===def[i]))delete keyOv[id];else keyOv[id]=list;
+ saveKeys();
+}
+function tryAssign(c){
+ const {id,idx}=recording,a=actOf(id),bad=badKey(a,c);
+ if(bad){keysSay(bad,["취소",cancelRec]);return}
+ const other=ACTIONS.find(o=>o.id!==id&&avail(o)&&binds(o.id).includes(c));
+ if(other){keysSay(`${labelOf(c)}는 '${other.name}'에서 이미 쓰고 있어요.`,["여기로 옮기기",()=>{setBinds(other.id,binds(other.id).filter(x=>x!==c));assign(id,idx,c)}]);
+  const m=$("keyMsg"),b=document.createElement("button");b.className="small";b.textContent="취소";b.onclick=cancelRec;m.append(b);return}
+ assign(id,idx,c);
+}
+function assign(id,idx,c){
+ const list=[...binds(id)];
+ if(idx==null)list.push(c);else list[idx]=c;
+ setBinds(id,[...new Set(list)].slice(0,3));
+ recording=null;keysSay("");renderKeys();
+}
+function cancelRec(){recording=null;keysSay("");renderKeys()}
+function startRec(id,idx){recording={id,idx};renderKeys();keysSay("바꿀 키를 눌러 주세요…",["취소",cancelRec])}
+function renderKeys(){
+ const n=Object.keys(keyOv).length;
+ $("keysNow").textContent=n?`바꾼 항목 ${n}개`:"기본 설정";
+ const frag=document.createDocumentFragment();
+ ACTIONS.filter(avail).forEach(a=>{
+  const row=document.createElement("div");row.className="krow";
+  const nm=document.createElement("span");nm.className="kn";nm.textContent=a.name;
+  const kc=document.createElement("span");kc.className="kc";
+  const list=binds(a.id);
+  if(!list.length){const s=document.createElement("span");s.className="none";s.textContent="없음";kc.append(s)}
+  list.forEach((c,i)=>{
+   const w=document.createElement("span");w.className="chipw";
+   const b=document.createElement("button");b.className="chip";b.textContent=recording&&recording.id===a.id&&recording.idx===i?"키를 누르세요":labelOf(c);
+   if(recording&&recording.id===a.id&&recording.idx===i)b.classList.add("rec");
+   b.title="눌러서 다른 키로 바꾸기";b.onclick=()=>startRec(a.id,i);
+   const x=document.createElement("button");x.className="chipx";x.textContent="✕";x.setAttribute("aria-label",labelOf(c)+" 지우기");x.title="지우기";
+   x.onclick=()=>{setBinds(a.id,list.filter((_,j)=>j!==i));recording=null;keysSay("");renderKeys()};
+   w.append(b,x);kc.append(w);
+  });
+  if(list.length<3){
+   const add=document.createElement("button");add.className="small";
+   const rec=recording&&recording.id===a.id&&recording.idx==null;
+   add.textContent=rec?"키를 누르세요":"+ 추가";if(rec)add.classList.add("rec");
+   add.onclick=()=>startRec(a.id,null);kc.append(add);
+  }
+  const rs=document.createElement("span");
+  if(keyOv[a.id]){const b=document.createElement("button");b.className="small";b.textContent="기본값";b.onclick=()=>{delete keyOv[a.id];saveKeys();recording=null;keysSay("");renderKeys()};rs.append(b)}
+  row.append(nm,kc,rs);frag.append(row);
+ });
+ $("keyList").replaceChildren(frag);
+}
+$("keysReset").onclick=()=>{keyOv={};saveKeys();recording=null;keysSay("모두 기본값으로 돌렸어요.");renderKeys()};
+$("goKeys").addEventListener("click",()=>{keysSay("");renderKeys()});
+renderKeys();
 draw();
 $("whyBtn").onclick=()=>{const on=$("whyBtn").getAttribute("aria-pressed")!=="true";$("whyBtn").setAttribute("aria-pressed",on);syncWhy()};
-$("src").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!$("run").disabled)$("run").click()}};
 $("src").oninput=()=>{reset();count();name="교정본.txt"};
 $("file").onchange=async e=>{
  const f=e.target.files[0];if(!f||busy)return;
@@ -390,6 +622,29 @@ function renderOut(now){
  if(paintQueued)return;paintQueued=true;requestAnimationFrame(drawOut);
 }
 
+// ---- 패치 노트 (최신이 맨 앞) ----
+const PATCH=[
+ ["26.12.30","v17",["띄어쓰기 검수 기능 추가 (원문 위 체크박스, 마지막 선택을 기억해요)","설정에 '설명서'와 '패치 노트' 추가","NO:TE에 '다시 하기'(Ctrl+Shift+Z) 추가, 설명서에 단축키 정리","설정에 '단축키' 추가: 기능마다 단축키를 바꾸고, 지우고, 더할 수 있어요"]],
+ ["26.12.24","v15~v16",["설정 › 음성 입력에서 마이크와 시스템 소리 입력 장치를 고를 수 있어요","음성 모델 파일이 깨졌는지 확인하고, 깨졌으면 그 파일만 다시 받아요 (그래픽카드로 인식이 안 되던 문제 해결)","시스템 소리 연결이 한 번 실패해도 자동으로 다시 시도해요","설정 › 음성 입력에서 저장된 모델 크기를 보고 지울 수 있어요","상태 글자가 바뀌어도 아래 줄 버튼이 흔들리지 않도록 자리 고정","문제 원인을 찾기 위한 기록 파일(voice.log) 추가"]],
+ ["26.12.23","v9~v14",["음성 입력 추가: 마이크와 시스템 소리를 따로 켜고 꺼서 원문에 받아 적어요 (인터넷 없이 내 컴퓨터에서 인식)","말하는 동안 글자가 바로 보이는 실시간 입력","버튼을 누르는 즉시 시작되도록 음성 모델을 미리 준비 (설정에서 끌 수 있어요)","소리가 없을 때 나오는 엉뚱한 글자와 반복되는 글자를 걸러내요","그래픽카드로 안 될 때 자동으로 CPU로 전환","창을 닫아도 뒤에서 계속 켜져 있던 문제와, 다시 켤 때 뜨던 오류창 수정","설정과 NO:TE를 '방'에 들어가는 방식으로 바꾸고 뒤로 가기·홈 버튼 추가","우측 위 버튼을 [설정] [NO:TE] [항상 위]로 정리, 설정 안에 검색 엔진·음성 입력·커스터마이징","화면 테마와 배경색 설정 제거","글자 수를 원문 제목 줄 오른쪽으로 이동","업데이트 창과 설치 화면을 앱과 같은 모양으로 변경"]],
+ ["26.12.22","v8",["업데이트가 끝나면 바뀐 점을 안내창으로 알려 줘요"]],
+ ["26.12.21","v7",["설치형(exe) 프로그램으로 전환","GitHub를 통한 자동 업데이트 연결"]],
+ ["26.12.17 ~ 12.20","v1~v6",["'둡둡이 맞춤법' 시작: 원문 입력 → 검사하기 → 교정 결과(틀린 곳은 빨간색)","네이버·다음 맞춤법 검사기를 함께 사용 (따로 키 발급 없이)","틀린 이유 보기","NO:TE: 고치지 않을 단어 등록·삭제·목록·되돌리기, 내보내기·가져오기","항상 위, 창 크기 조절, 작은 창에서도 보이도록 화면 맞춤","자막 파일(.txt .srt .vtt) 열기, 교정본 저장·복사","글자 크기·화면 밝기·글자색·강조색 설정","프로그램 이름 옆에 버전 표시"]],
+];
+let pnNew=true;
+function renderPatch(){
+ const box=$("pnList"),list=pnNew?PATCH:[...PATCH].reverse(),frag=document.createDocumentFragment();
+ list.forEach(([d,v,items])=>{
+  const h=document.createElement("div");h.className="day";h.append("["+d+"]");
+  const s=document.createElement("small");s.textContent=v;h.append(s);frag.append(h);
+  const ul=document.createElement("ul");items.forEach(t=>{const li=document.createElement("li");li.textContent=t;ul.append(li)});frag.append(ul);
+ });
+ box.replaceChildren(frag);$("pnOrder").textContent=pnNew?"최신 순":"오래된 순";
+}
+$("pnOrder").onclick=()=>{pnNew=!pnNew;renderPatch()};
+$("patchNow").textContent="최근 업데이트 "+PATCH[0][0];
+renderPatch();
+
 // ---- 검사 엔진 선택 ----
 const ENGINES=[["both","네이버+다음"],["naver","네이버"],["daum","다음"]];
 let engine=store.get("engine");
@@ -401,7 +656,7 @@ function showEngine(){
 }
 document.querySelectorAll("#engines button").forEach(b=>b.onclick=()=>{if(!api)return;engine=b.dataset.e;store.set("engine",engine);showEngine()});
 showEngine();
-function lockUI(on){$("run").disabled=$("src").readOnly=$("copy").disabled=$("save").disabled=on;document.querySelectorAll("#engines button").forEach(b=>b.disabled=on||!api);if(!on)setTimeout(flushVoice,0)}
+function lockUI(on){$("spfix").disabled=on;$("run").disabled=$("src").readOnly=$("copy").disabled=$("save").disabled=on;document.querySelectorAll("#engines button").forEach(b=>b.disabled=on||!api);if(!on)setTimeout(flushVoice,0)}
 function errText(e){
  const d=api&&e&&e.message?` (${e.message})`:"";
  switch(e&&e.code){
@@ -466,33 +721,49 @@ function buildChunks(){
  });
  return chunks.filter(c=>c.length);
 }
+// ---- 띄어쓰기 검수 (체크박스, 마지막 선택을 기억) ----
+let spaceFix=store.get("spaceFix")!=="0",runSpace=true;
+$("spfix").checked=spaceFix;
+$("spfix").onchange=()=>{spaceFix=$("spfix").checked;store.set("spaceFix",spaceFix?"1":"0")};
+const stripSp=s=>s.replace(/\s+/g,"");
+// 끈 경우: 띄어쓰기만 다른 제안은 버리고, 맞춤법과 섞인 제안은 원래 띄어쓰기를 지킨다
+function keepSpacing(t){
+ if(stripSp(t.token)===stripSp(t.fix))return null;
+ if(!/\s/.test(t.token)&&/\s/.test(t.fix))return{...t,fix:stripSp(t.fix)};
+ return t;
+}
+// 켠 경우: 문장 중간에 겹친 띄어쓰기를 1칸으로
+function collapseSp(s){let n=0;const r=s.replace(/(\S)[ \t\u00a0\u3000]{2,}(?=\S)/g,(m,a)=>{n++;return a+" "});return[r,n]}
 async function checkChunk(c){
  const text=c.map(x=>x.text.trim()).join("\n"),ck=engine+"\u0001"+text;
  let r=chunkCache.get(ck);
  if(!r){r=await getTypos(text);chunkCache.set(ck,r)}
  (r.warn||[]).forEach(w=>warnMap.set(w.engine,w.message));
  const map=new Map();
- r.typos.forEach(t=>{
+ r.typos.forEach(t0=>{
+  let t=t0;
+  if(t&&t.token&&t.fix&&!runSpace)t=keepSpacing(t);
   if(!t||!t.token||!t.fix||t.token===t.fix||map.has(t.token))return;
   if(words.some(w=>t.token.includes(w)||w.includes(t.token))){stats.prot++;return}
   map.set(t.token,t);
  });
- if(!map.size)return{out:[],used:[]};
+ if(!map.size&&!runSpace)return{out:[],used:[],multi:0};
  const alts=[...map.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[-/\\^$*+?.()|[\]{}]/g,"\\$&"));
- const re=new RegExp("(?<![ㄱ-ㅎㅏ-ㅣ가-힣])(?:"+alts.join("|")+")(?![ㄱ-ㅎㅏ-ㅣ가-힣])","g");
- const out=[],used=new Map();
+ const re=map.size?new RegExp("(?<![ㄱ-ㅎㅏ-ㅣ가-힣])(?:"+alts.join("|")+")(?![ㄱ-ㅎㅏ-ㅣ가-힣])","g"):null;
+ const out=[],used=new Map();let multi=0;
  c.forEach(x=>{
-  const t=x.text.replace(re,m=>{const e=map.get(m);if(!e)return m;used.set(m,e);return e.fix});
+  let t=re?x.text.replace(re,m=>{const e=map.get(m);if(!e)return m;used.set(m,e);return e.fix}):x.text;
+  if(runSpace){const[u,n]=collapseSp(t);if(n){multi+=n;t=u}}
   if(t!==x.text)out.push([x.i,t]);
  });
- return{out,used:[...used.values()]};
+ return{out,used:[...used.values()],multi};
 }
 $("run").onclick=async()=>{
  if(busy)return;
  const text=$("src").value;
  if(!text.trim()){$("msg").textContent="먼저 글을 넣어 주세요.";return}
  store.set("keep",$("keep").value);
- reset();const my=runId;stats={prot:0};
+ reset();const my=runId;stats={prot:0,multi:0};runSpace=spaceFix;
  lines=text.split(/\r?\n/);
  lines.forEach((l,i)=>{if(isText(l,i))textIdx.add(i)});
  const work=buildChunks(),total=work.length;
@@ -508,6 +779,7 @@ $("run").onclick=async()=>{
     c.forEach(x=>doneLines.add(x.i));
     r.out.forEach(([i,to])=>fixMap.set(i,to));
     addReasons(r.used);
+    if(r.multi){stats.multi+=r.multi;addReasons([{token:"띄어쓰기 2칸 이상",fix:"1칸",why:"띄어쓰기를 두 번 이상 겹쳐 넣어서 1칸으로 고쳤어요."}])}
     done++;show();renderOut();syncWhy();
    }catch(e){fail=fail||e}
   }
@@ -520,6 +792,7 @@ $("run").onclick=async()=>{
  result=lines.map((l,i)=>fixMap.has(i)?fixMap.get(i):l).join("\n");
  let m=fixMap.size?`검사 완료 · ${fixMap.size}줄 교정`:"검사 완료 · 고칠 곳을 찾지 못했어요";
  if(warnMap.size)m+=` · ${[...warnMap.keys()].join("·")} 응답이 없어 나머지 검사기 결과만 반영했어요`;
+ if(stats.multi)m+=` · 겹친 띄어쓰기 ${stats.multi}곳을 1칸으로 고쳤어요`;
  if(stats.prot)m+=` · NO:TE 단어와 겹친 제안 ${stats.prot}개는 반영하지 않았어요`;
  $("msg").textContent=m;syncWhy();
 };
